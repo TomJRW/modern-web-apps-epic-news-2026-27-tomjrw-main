@@ -4,6 +4,7 @@ import { createId as cuid } from '@paralleldrive/cuid2'
 import { data, redirect, type ActionFunctionArgs } from 'react-router'
 import { z } from 'zod'
 import { requireUserId } from '#app/utils/auth.server.ts'
+import { validateCSRF } from '#app/utils/csrf.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
 import { requireUserWithPermission } from '#app/utils/permissions.server.ts'
 import { uploadArticleImage } from '#app/utils/storage.server.ts'
@@ -31,6 +32,7 @@ export async function action({ request }: ActionFunctionArgs) {
 	const formData = await parseFormData(request, {
 		maxFileSize: MAX_UPLOAD_SIZE,
 	})
+	await validateCSRF(formData, request.headers)
 
 	// Only admins can publish news articles. Posting a new article needs
 	// "create", editing an existing one needs "update".

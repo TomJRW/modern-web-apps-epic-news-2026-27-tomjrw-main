@@ -1,9 +1,11 @@
 import { type SEOHandle } from '@nasa-gcn/remix-seo'
 import { useFetcher } from 'react-router'
+import { AuthenticityTokenInput } from 'remix-utils/csrf/react'
 import { Icon } from '#app/components/ui/icon.tsx'
 import { StatusButton } from '#app/components/ui/status-button.tsx'
 import { requireRecentVerification } from '#app/routes/_auth+/verify.server.ts'
 import { requireUserId } from '#app/utils/auth.server.ts'
+import { validateCSRF } from '#app/utils/csrf.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
 import { useDoubleCheck } from '#app/utils/misc.tsx'
 import { redirectWithToast } from '#app/utils/toast.server.ts'
@@ -24,6 +26,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
 	await requireRecentVerification(request)
 	const userId = await requireUserId(request)
+	await validateCSRF(await request.formData(), request.headers)
 	await prisma.verification.delete({
 		where: { target_type: { target: userId, type: twoFAVerificationType } },
 	})
@@ -40,6 +43,7 @@ export default function TwoFactorDisableRoute() {
 	return (
 		<div className="mx-auto max-w-sm">
 			<disable2FAFetcher.Form method="POST">
+				<AuthenticityTokenInput />
 				<p>
 					Disabling two factor authentication is not recommended. However, if
 					you would like to do so, click here:

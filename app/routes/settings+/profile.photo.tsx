@@ -5,12 +5,14 @@ import { parseFormData } from '@mjackson/form-data-parser'
 import { type SEOHandle } from '@nasa-gcn/remix-seo'
 import { useState } from 'react'
 import { data, redirect, Form, useNavigation } from 'react-router'
+import { AuthenticityTokenInput } from 'remix-utils/csrf/react'
 import { z } from 'zod'
 import { ErrorList } from '#app/components/forms.tsx'
 import { Button } from '#app/components/ui/button.tsx'
 import { Icon } from '#app/components/ui/icon.tsx'
 import { StatusButton } from '#app/components/ui/status-button.tsx'
 import { requireUserId } from '#app/utils/auth.server.ts'
+import { validateCSRF } from '#app/utils/csrf.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
 import {
 	getUserImgSrc,
@@ -67,6 +69,7 @@ export async function action({ request }: Route.ActionArgs) {
 	const userId = await requireUserId(request)
 
 	const formData = await parseFormData(request, { maxFileSize: MAX_SIZE })
+	await validateCSRF(formData, request.headers)
 	const submission = await parseWithZod(formData, {
 		schema: PhotoFormSchema.transform(async (data) => {
 			if (data.intent === 'delete') return { intent: 'delete' }
@@ -139,6 +142,7 @@ export default function PhotoRoute({
 				onReset={() => setNewImageSrc(null)}
 				{...getFormProps(form)}
 			>
+				<AuthenticityTokenInput />
 				<img
 					src={
 						newImageSrc ??

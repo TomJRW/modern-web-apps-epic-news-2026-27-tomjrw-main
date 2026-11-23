@@ -1,36 +1,115 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useMatches, Link } from 'react-router'
+import transformersGamesLogo from '#app/assets/png/transformers-games-logo.png'
 import { SearchBar } from '#app/components/search-bar.tsx'
 import { Button } from '#app/components/ui/button.tsx'
+import { Icon } from '#app/components/ui/icon.tsx'
 import { UserDropdown } from '#app/components/user-dropdown.tsx'
 import { useOptionalUser } from '#app/utils/user.ts'
 
 export default function HeaderWithSearch() {
 	const matches = useMatches()
 	const isOnSearchPage = matches.find((m) => m.id === 'routes/users+/index')
-	const searchBar = isOnSearchPage ? null : <SearchBar status="idle" />
 	const user = useOptionalUser()
+	const showSearch = !isOnSearchPage
+	const [isSearchOpen, setIsSearchOpen] = useState(false)
+	const searchContainerRef = useRef<HTMLDivElement>(null)
+
+	useEffect(() => {
+		if (!isSearchOpen) return
+
+		function handlePointerDown(event: MouseEvent) {
+			if (
+				searchContainerRef.current &&
+				!searchContainerRef.current.contains(event.target as Node)
+			) {
+				setIsSearchOpen(false)
+			}
+		}
+
+		function handleKeyDown(event: KeyboardEvent) {
+			if (event.key === 'Escape') setIsSearchOpen(false)
+		}
+
+		document.addEventListener('mousedown', handlePointerDown)
+		document.addEventListener('keydown', handleKeyDown)
+		return () => {
+			document.removeEventListener('mousedown', handlePointerDown)
+			document.removeEventListener('keydown', handleKeyDown)
+		}
+	}, [isSearchOpen])
 
 	return (
-		<header className="border-border bg-background border-b py-4">
-			<nav className="container flex flex-wrap items-center justify-between gap-4 sm:flex-nowrap md:gap-8">
-				<Link
-					to="/"
-					className="text-h5 font-bold tracking-tight whitespace-nowrap uppercase"
-				>
-					Epic <span className="text-primary">News</span>
-				</Link>
-				<div className="hidden max-w-sm flex-1 sm:block">{searchBar}</div>
-				<div className="flex items-center gap-10">
-					{user ? (
-						<UserDropdown />
-					) : (
-						<Button asChild variant="default" size="lg">
-							<Link to="/login">Log In</Link>
-						</Button>
-					)}
+		<header className="border-border bg-background/80 sticky top-0 z-50 border-b backdrop-blur-md relative">
+			<nav className="container grid grid-cols-[1fr_auto_1fr] items-center gap-4 py-4">
+				<div className="flex items-center justify-end">
+					<Link
+						to="/"
+						className="text-body-sm text-muted-foreground hover:text-foreground font-semibold"
+					>
+						Home
+					</Link>
 				</div>
-				<div className="block w-full sm:hidden">{searchBar}</div>
+
+				<Link to="/" className="justify-self-center" aria-label="Epic News home">
+					<img
+						src={transformersGamesLogo}
+						alt="Epic News"
+						className="h-9 w-auto object-contain sm:h-11"
+					/>
+				</Link>
+
+				<div className="flex items-center justify-between gap-6">
+					<Link
+						to="/about"
+						className="text-body-sm text-muted-foreground hover:text-foreground hidden font-semibold sm:inline"
+					>
+						About
+					</Link>
+					<div className="flex items-center gap-4">
+						{showSearch ? (
+							<button
+								type="button"
+								onClick={() => setIsSearchOpen((open) => !open)}
+								aria-expanded={isSearchOpen}
+								aria-controls="site-search-popout"
+								aria-label={isSearchOpen ? 'Close search' : 'Open search'}
+								className="text-muted-foreground hover:text-foreground hover:bg-muted/60 flex size-9 items-center justify-center rounded-full transition-colors"
+							>
+								<Icon name="magnifying-glass" size="md" />
+							</button>
+						) : null}
+						{user ? (
+							<UserDropdown />
+						) : (
+							<Button asChild variant="default" size="sm">
+								<Link to="/login">Log In</Link>
+							</Button>
+						)}
+					</div>
+				</div>
 			</nav>
+
+			{showSearch && isSearchOpen && typeof document !== 'undefined'
+				? createPortal(
+						<div className="bg-background/70 fixed inset-0 z-40 flex justify-center px-4 backdrop-blur-md">
+							<div
+								ref={searchContainerRef}
+								id="site-search-popout"
+								className="mt-24 w-full max-w-md"
+							>
+								<SearchBar
+									status="idle"
+									action="/"
+									autoFocus
+									inputClassName="border-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+								/>
+							</div>
+						</div>,
+						document.body,
+					)
+				: null}
 		</header>
 	)
 }

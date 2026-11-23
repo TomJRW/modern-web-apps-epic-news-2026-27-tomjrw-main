@@ -1,17 +1,26 @@
-import { getFormProps, getInputProps, useForm } from '@conform-to/react'
+import {
+	getFormProps,
+	getInputProps,
+	getTextareaProps,
+	useForm,
+} from '@conform-to/react'
 import { getZodConstraint, parseWithZod } from '@conform-to/zod'
 import { invariantResponse } from '@epic-web/invariant'
 import { type SEOHandle } from '@nasa-gcn/remix-seo'
 import { Img } from 'openimg/react'
 import { data, Link, useFetcher } from 'react-router'
+import { AuthenticityTokenInput } from 'remix-utils/csrf/react'
 import { z } from 'zod'
-import { ErrorList, Field } from '#app/components/forms.tsx'
+import { ErrorList, Field, TextareaField } from '#app/components/forms.tsx'
 import { Button } from '#app/components/ui/button.tsx'
 import { Icon } from '#app/components/ui/icon.tsx'
 import { StatusButton } from '#app/components/ui/status-button.tsx'
+import { ThemeSwitch } from '#app/routes/resources+/theme-switch.tsx'
 import { requireUserId, sessionKey } from '#app/utils/auth.server.ts'
+import { validateCSRF } from '#app/utils/csrf.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
 import { getUserImgSrc, useDoubleCheck } from '#app/utils/misc.tsx'
+import { useRequestInfo } from '#app/utils/request-info.ts'
 import { authSessionStorage } from '#app/utils/session.server.ts'
 import { redirectWithToast } from '#app/utils/toast.server.ts'
 import { NameSchema, UsernameSchema } from '#app/utils/user-validation.ts'
@@ -22,9 +31,36 @@ export const handle: SEOHandle = {
 	getSitemapEntries: () => null,
 }
 
+// Shown on the public profile and "Meet the team" cards - all optional, and
+// blank submissions are stored as null rather than an empty string.
+const TeamLinkSchema = z
+	.string()
+	.trim()
+	.max(200, { message: 'Link is too long' })
+	.optional()
+	.transform((value) => value || null)
+	.refine((value) => value === null || /^https?:\/\//i.test(value), {
+		message: 'Must start with http:// or https://',
+	})
+
 const ProfileFormSchema = z.object({
 	name: NameSchema.nullable().default(null),
 	username: UsernameSchema,
+	title: z
+		.string()
+		.trim()
+		.max(60, { message: 'Title is too long' })
+		.optional()
+		.transform((value) => value || null),
+	bio: z
+		.string()
+		.trim()
+		.max(200, { message: 'Bio is too long' })
+		.optional()
+		.transform((value) => value || null),
+	twitterUrl: TeamLinkSchema,
+	instagramUrl: TeamLinkSchema,
+	websiteUrl: TeamLinkSchema,
 })
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -36,6 +72,11 @@ export async function loader({ request }: Route.LoaderArgs) {
 			name: true,
 			username: true,
 			email: true,
+			title: true,
+			bio: true,
+			twitterUrl: true,
+			instagramUrl: true,
+			websiteUrl: true,
 			image: {
 				select: { objectKey: true },
 			},
@@ -80,6 +121,7 @@ const deleteDataActionIntent = 'delete-data'
 export async function action({ request }: Route.ActionArgs) {
 	const userId = await requireUserId(request)
 	const formData = await request.formData()
+	await validateCSRF(formData, request.headers)
 	const intent = formData.get('intent')
 	switch (intent) {
 		case profileUpdateActionIntent: {
@@ -98,6 +140,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function EditUserProfile({ loaderData }: Route.ComponentProps) {
+	const requestInfo = useRequestInfo()
 	return (
 		<div className="flex flex-col gap-12">
 			<div className="flex justify-center">
@@ -130,6 +173,10 @@ export default function EditUserProfile({ loaderData }: Route.ComponentProps) {
 
 			<div className="border-foreground col-span-6 my-6 h-1 border-b-[1.5px]" />
 			<div className="col-span-full flex flex-col gap-6">
+				<div className="flex items-center justify-between">
+					<Icon name="laptop">Appearance</Icon>
+					<ThemeSwitch userPreference={requestInfo.userPrefs.theme} />
+				</div>
 				<div>
 					<Link to="change-email">
 						<Icon name="envelope-closed">
@@ -203,14 +250,20 @@ async function profileUpdateAction({ userId, formData }: ProfileActionArgs) {
 		)
 	}
 
-	const { username, name } = submission.value
+	const { username, name, title, bio, twitterUrl, instagramUrl, websiteUrl } =
+		submission.value
 
 	await prisma.user.update({
 		select: { username: true },
 		where: { id: userId },
 		data: {
-			name: name,
-			username: username,
+			name,
+			username,
+			title,
+			bio,
+			twitterUrl,
+			instagramUrl,
+			websiteUrl,
 		},
 	})
 
@@ -236,11 +289,17 @@ function UpdateProfile({
 		defaultValue: {
 			username: loaderData.user.username,
 			name: loaderData.user.name,
+			title: loaderData.user.title,
+			bio: loaderData.user.bio,
+			twitterUrl: loaderData.user.twitterUrl,
+			instagramUrl: loaderData.user.instagramUrl,
+			websiteUrl: loaderData.user.websiteUrl,
 		},
 	})
 
 	return (
 		<fetcher.Form method="POST" {...getFormProps(form)}>
+			<AuthenticityTokenInput />
 			<div className="grid grid-cols-6 gap-x-10">
 				<Field
 					className="col-span-3"
@@ -256,6 +315,42 @@ function UpdateProfile({
 					labelProps={{ htmlFor: fields.name.id, children: 'Name' }}
 					inputProps={getInputProps(fields.name, { type: 'text' })}
 					errors={fields.name.errors}
+				/>
+				<Field
+					className="col-span-3"
+					labelProps={{
+						htmlFor: fields.title.id,
+						children: 'Title (shown on your profile and team card)',
+					}}
+					inputProps={getInputProps(fields.title, { type: 'text' })}
+					errors={fields.title.errors}
+				/>
+				<Field
+					className="col-span-3"
+					labelProps={{ htmlFor: fields.twitterUrl.id, children: 'X / Twitter link' }}
+					inputProps={getInputProps(fields.twitterUrl, { type: 'url' })}
+					errors={fields.twitterUrl.errors}
+				/>
+				<Field
+					className="col-span-3"
+					labelProps={{
+						htmlFor: fields.instagramUrl.id,
+						children: 'Instagram link',
+					}}
+					inputProps={getInputProps(fields.instagramUrl, { type: 'url' })}
+					errors={fields.instagramUrl.errors}
+				/>
+				<Field
+					className="col-span-3"
+					labelProps={{ htmlFor: fields.websiteUrl.id, children: 'Website link' }}
+					inputProps={getInputProps(fields.websiteUrl, { type: 'url' })}
+					errors={fields.websiteUrl.errors}
+				/>
+				<TextareaField
+					className="col-span-6"
+					labelProps={{ htmlFor: fields.bio.id, children: 'Short bio' }}
+					textareaProps={getTextareaProps(fields.bio)}
+					errors={fields.bio.errors}
 				/>
 			</div>
 
@@ -309,6 +404,7 @@ function SignOutOfSessions({
 		<div>
 			{otherSessionsCount ? (
 				<fetcher.Form method="POST">
+					<AuthenticityTokenInput />
 					<StatusButton
 						{...dc.getButtonProps({
 							type: 'submit',
@@ -352,6 +448,7 @@ function DeleteData() {
 	return (
 		<div>
 			<fetcher.Form method="POST">
+				<AuthenticityTokenInput />
 				<StatusButton
 					{...dc.getButtonProps({
 						type: 'submit',

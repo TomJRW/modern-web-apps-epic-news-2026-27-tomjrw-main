@@ -1,8 +1,10 @@
 import { formatDistanceToNow } from 'date-fns'
 import { data, Form, Link } from 'react-router'
+import { AuthenticityTokenInput } from 'remix-utils/csrf/react'
 import { z } from 'zod'
 import { GeneralErrorBoundary } from '#app/components/error-boundary.tsx'
 import { Button } from '#app/components/ui/button.tsx'
+import { validateCSRF } from '#app/utils/csrf.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
 import { useIsPending } from '#app/utils/misc.tsx'
 import { requireUserWithPermission } from '#app/utils/permissions.server.ts'
@@ -35,6 +37,7 @@ export async function action({ request }: Route.ActionArgs) {
 	await requireUserWithPermission(request, 'update:comment:any')
 
 	const formData = await request.formData()
+	await validateCSRF(formData, request.headers)
 	const submission = ModerateCommentSchema.safeParse({
 		commentId: formData.get('commentId'),
 		intent: formData.get('intent'),
@@ -100,6 +103,7 @@ function ModerateForm({
 	const isPending = useIsPending()
 	return (
 		<Form method="POST">
+			<AuthenticityTokenInput />
 			<input type="hidden" name="commentId" value={commentId} />
 			<Button
 				type="submit"

@@ -2,6 +2,7 @@ import { invariantResponse } from '@epic-web/invariant'
 import { type SEOHandle } from '@nasa-gcn/remix-seo'
 import { useState } from 'react'
 import { data, useFetcher } from 'react-router'
+import { AuthenticityTokenInput } from 'remix-utils/csrf/react'
 import { Icon } from '#app/components/ui/icon.tsx'
 import { StatusButton } from '#app/components/ui/status-button.tsx'
 import {
@@ -19,6 +20,7 @@ import {
 	providerIcons,
 	providerNames,
 } from '#app/utils/connections.tsx'
+import { validateCSRF } from '#app/utils/csrf.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
 import { pipeHeaders } from '#app/utils/headers.server.js'
 import { makeTimings } from '#app/utils/timing.server.ts'
@@ -90,6 +92,7 @@ export const headers: Route.HeadersFunction = pipeHeaders
 export async function action({ request }: Route.ActionArgs) {
 	const userId = await requireUserId(request)
 	const formData = await request.formData()
+	await validateCSRF(formData, request.headers)
 	invariantResponse(
 		formData.get('intent') === 'delete-connection',
 		'Invalid intent',
@@ -173,6 +176,7 @@ function Connection({
 			</span>
 			{canDelete ? (
 				<deleteFetcher.Form method="POST">
+					<AuthenticityTokenInput />
 					<input name="connectionId" value={connection.id} type="hidden" />
 					<TooltipProvider>
 						<Tooltip>

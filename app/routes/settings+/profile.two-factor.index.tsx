@@ -1,8 +1,10 @@
 import { type SEOHandle } from '@nasa-gcn/remix-seo'
 import { redirect, Link, useFetcher } from 'react-router'
+import { AuthenticityTokenInput } from 'remix-utils/csrf/react'
 import { Icon } from '#app/components/ui/icon.tsx'
 import { StatusButton } from '#app/components/ui/status-button.tsx'
 import { requireUserId } from '#app/utils/auth.server.ts'
+import { validateCSRF } from '#app/utils/csrf.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
 import { generateTOTP } from '#app/utils/totp.server.ts'
 import { type Route } from './+types/profile.two-factor.index.ts'
@@ -24,6 +26,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export async function action({ request }: Route.ActionArgs) {
 	const userId = await requireUserId(request)
+	await validateCSRF(await request.formData(), request.headers)
 	const { otp: _otp, ...config } = await generateTOTP()
 	const verificationData = {
 		...config,
@@ -73,6 +76,7 @@ export default function TwoFactorRoute({ loaderData }: Route.ComponentProps) {
 						to log in.
 					</p>
 					<enable2FAFetcher.Form method="POST">
+						<AuthenticityTokenInput />
 						<StatusButton
 							type="submit"
 							name="intent"

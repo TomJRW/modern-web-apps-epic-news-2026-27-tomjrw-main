@@ -33,7 +33,10 @@ export default function Document({
 				optimizerEndpoint="/resources/images"
 				getSrc={getImgSrc}
 			>
-				<html lang="en" className={`${theme} h-full overflow-x-hidden`}>
+				<html
+					lang="en"
+					className={`${theme} h-full scroll-smooth overflow-x-hidden`}
+				>
 					<head>
 						<ClientHintCheck nonce={nonce} />
 						<Meta />

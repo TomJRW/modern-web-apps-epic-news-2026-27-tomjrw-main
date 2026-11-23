@@ -17,6 +17,15 @@ model User {
   username    String  @unique
   name        String?
 
+  // Shown on the user's profile and on the "Meet the team" cards - a title
+  // (e.g. "Staff Writer") and a short bio. Optional social links render as
+  // icons wherever a value is set.
+  title         String?
+  bio           String?
+  twitterUrl    String?
+  instagramUrl  String?
+  websiteUrl    String?
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

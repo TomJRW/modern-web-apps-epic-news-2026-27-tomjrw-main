@@ -3,17 +3,18 @@ import { parseWithZod } from '@conform-to/zod'
 import { invariantResponse } from '@epic-web/invariant'
 import { formatDistanceToNow } from 'date-fns'
 import { Img } from 'openimg/react'
-import { useRef, useEffect } from 'react'
-import { data, Form, Link } from 'react-router'
+import { data, Form, Link, useMatches } from 'react-router'
+import { AuthenticityTokenInput } from 'remix-utils/csrf/react'
 import { z } from 'zod'
+import { ArticleGallery } from '#app/components/article-gallery.tsx'
 import { GeneralErrorBoundary } from '#app/components/error-boundary.tsx'
-import { floatingToolbarClassName } from '#app/components/floating-toolbar.tsx'
 import { ErrorList } from '#app/components/forms.tsx'
 import { Button } from '#app/components/ui/button.tsx'
 import { Icon } from '#app/components/ui/icon.tsx'
 import { StatusButton } from '#app/components/ui/status-button.tsx'
 import { Textarea } from '#app/components/ui/textarea.tsx'
 import { getUserId, requireUserId } from '#app/utils/auth.server.ts'
+import { validateCSRF } from '#app/utils/csrf.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
 import { getArticleImgSrc, useIsPending } from '#app/utils/misc.tsx'
 import { requireUserWithPermission } from '#app/utils/permissions.server.ts'
@@ -21,6 +22,13 @@ import { redirectWithToast } from '#app/utils/toast.server.ts'
 import { userHasPermission, useOptionalUser } from '#app/utils/user.ts'
 import { type Route } from './+types/articles.$articleId.ts'
 import { type Route as ArticlesRoute } from './+types/articles.ts'
+
+// The full article always renders as one continuous scroll; long articles
+// just get a paragraph-level anchor per section so the Contents nav can
+// jump straight to that point instead of paging the content apart.
+function splitIntoSections(content: string) {
+	return content.split(/\n{2,}/)
+}
 
 export async function loader({ params, request }: Route.LoaderArgs) {
 	const article = await prisma.article.findUnique({
@@ -94,6 +102,7 @@ const CommentFormSchema = z.object({
 export async function action({ request }: Route.ActionArgs) {
 	const userId = await requireUserId(request)
 	const formData = await request.formData()
+	await validateCSRF(formData, request.headers)
 	const intent = formData.get('intent')
 
 	if (intent === 'create-comment') {
@@ -156,52 +165,108 @@ export default function ArticleRoute({
 	actionData,
 }: Route.ComponentProps) {
 	const user = useOptionalUser()
+	const matches = useMatches()
 	const isOwner = user?.id === loaderData.article.ownerId
 	const canDelete = userHasPermission(
 		user,
 		isOwner ? `delete:article:own` : `delete:article:any`,
 	)
-	const displayBar = canDelete || isOwner
+	const canEdit = canDelete || isOwner
 
-	// Add ref for auto-focusing
-	const sectionRef = useRef<HTMLElement>(null)
+	const sections = splitIntoSections(loaderData.article.content)
 
-	// Focus the section when the article ID changes
-	useEffect(() => {
-		if (sectionRef.current) {
-			sectionRef.current.focus()
-		}
-	}, [loaderData.article.id])
+	const articlesMatch = matches.find(
+		(m) => m.id === 'routes/users+/$username_+/articles',
+	) as { data: ArticlesRoute.ComponentProps['loaderData'] } | undefined
+	const relatedArticles = (articlesMatch?.data?.owner.articles ?? []).filter(
+		(a) => a.id !== loaderData.article.id,
+	)
 
 	return (
-		<section
-			ref={sectionRef}
-			className="absolute inset-0 flex flex-col px-10"
-			aria-labelledby="article-title"
-			tabIndex={-1} // Make the section focusable without keyboard navigation
-		>
-			<h2 id="article-title" className="text-h2 mb-2 pt-12 lg:mb-6">
-				{loaderData.article.title}
-			</h2>
-			<div className={`${displayBar ? 'pb-24' : 'pb-12'} overflow-y-auto`}>
-				<ul className="flex flex-wrap gap-5 py-5">
-					{loaderData.article.images.map((image) => (
-						<li key={image.objectKey}>
-							<a href={getArticleImgSrc(image.objectKey)}>
-								<Img
-									src={getArticleImgSrc(image.objectKey)}
-									alt={image.altText ?? ''}
-									className="size-32 rounded-lg object-cover"
-									width={512}
-									height={512}
-								/>
-							</a>
-						</li>
-					))}
-				</ul>
-				<p className="text-sm whitespace-break-spaces md:text-lg">
-					{loaderData.article.content}
+		<div className="grid gap-8 lg:grid-cols-[200px_1fr_280px]">
+			<nav
+				aria-label="Contents"
+				className="text-body-xs hidden flex-col gap-2 self-start lg:sticky lg:top-28 lg:flex"
+			>
+				<p className="text-muted-foreground font-bold tracking-wide uppercase">
+					Contents
 				</p>
+				<a
+					href="#article-title"
+					className="text-foreground hover:text-primary"
+				>
+					Article
+				</a>
+				{loaderData.article.images.length > 0 ? (
+					<a href="#gallery" className="text-foreground hover:text-primary">
+						Gallery
+					</a>
+				) : null}
+				{sections.length > 1
+					? sections.map((_, i) => (
+							<a
+								key={i}
+								href={`#section-${i}`}
+								className="text-muted-foreground hover:text-primary"
+							>
+								Part {i + 1}
+							</a>
+						))
+					: null}
+				<a href="#comments" className="text-muted-foreground hover:text-primary">
+					Comments
+				</a>
+			</nav>
+
+			<article
+				aria-labelledby="article-title"
+				className="flex min-w-0 flex-col gap-6"
+			>
+				<ArticleGallery images={loaderData.article.images} />
+
+				<div className="flex flex-wrap items-start justify-between gap-4">
+					<div>
+						<h2
+							id="article-title"
+							className="text-h3 md:text-h2 scroll-mt-28"
+						>
+							{loaderData.article.title}
+						</h2>
+						<p className="text-muted-foreground text-body-xs mt-2">
+							<Icon name="clock" className="mr-1 scale-90">
+								{loaderData.timeAgo} ago
+							</Icon>
+						</p>
+					</div>
+					{canEdit ? (
+						<div className="flex gap-2">
+							<Button asChild variant="secondary" size="sm">
+								<Link to="edit">
+									<Icon name="pencil-1">Edit</Icon>
+								</Link>
+							</Button>
+							{canDelete ? (
+								<DeleteArticle
+									id={loaderData.article.id}
+									actionData={actionData}
+								/>
+							) : null}
+						</div>
+					) : null}
+				</div>
+
+				<div className="text-body-sm md:text-body-md flex flex-col gap-6 leading-relaxed">
+					{sections.map((section, i) => (
+						<p
+							key={i}
+							id={sections.length > 1 ? `section-${i}` : undefined}
+							className="scroll-mt-28 whitespace-break-spaces"
+						>
+							{section}
+						</p>
+					))}
+				</div>
+
 				<CommentsSection
 					articleId={loaderData.article.id}
 					comments={loaderData.comments}
@@ -209,35 +274,45 @@ export default function ArticleRoute({
 					canComment={userHasPermission(user, 'create:comment:own')}
 					actionData={actionData}
 				/>
-			</div>
-			{displayBar ? (
-				<div className={floatingToolbarClassName}>
-					<span className="text-foreground/90 text-sm max-[524px]:hidden">
-						<Icon name="clock" className="scale-125">
-							{loaderData.timeAgo} ago
-						</Icon>
-					</span>
-					<div className="grid flex-1 grid-cols-2 justify-end gap-2 min-[525px]:flex md:gap-4">
-						{canDelete ? (
-							<DeleteArticle
-								id={loaderData.article.id}
-								actionData={actionData}
-							/>
-						) : null}
-						<Button
-							asChild
-							className="min-[525px]:max-md:aspect-square min-[525px]:max-md:px-0"
-						>
-							<Link to="edit">
-								<Icon name="pencil-1" className="scale-125 max-md:scale-150">
-									<span className="max-md:hidden">Edit</span>
-								</Icon>
-							</Link>
-						</Button>
-					</div>
-				</div>
-			) : null}
-		</section>
+			</article>
+
+			<aside className="hidden flex-col gap-4 lg:flex">
+				<p className="text-body-xs text-muted-foreground font-bold tracking-wide uppercase">
+					More from {articlesMatch?.data?.owner.name ?? 'this author'}
+				</p>
+				{relatedArticles.length === 0 ? (
+					<p className="text-muted-foreground text-body-xs">
+						No other articles yet.
+					</p>
+				) : (
+					<ul className="flex flex-col gap-4">
+						{relatedArticles.slice(0, 6).map((article) => (
+							<li key={article.id}>
+								<Link
+									to={`/users/${articlesMatch?.data?.owner.username}/articles/${article.id}`}
+									className="group flex flex-col gap-2"
+								>
+									{article.images[0] ? (
+										<Img
+											src={getArticleImgSrc(article.images[0].objectKey)}
+											alt=""
+											className="aspect-video w-full rounded-lg object-cover"
+											width={256}
+											height={144}
+										/>
+									) : (
+										<div className="bg-muted aspect-video w-full rounded-lg" />
+									)}
+									<p className="text-body-xs group-hover:text-primary line-clamp-2 font-semibold">
+										{article.title}
+									</p>
+								</Link>
+							</li>
+						))}
+					</ul>
+				)}
+			</aside>
+		</div>
 	)
 }
 
@@ -256,19 +331,18 @@ export function DeleteArticle({
 
 	return (
 		<Form method="POST" {...getFormProps(form)}>
+			<AuthenticityTokenInput />
 			<input type="hidden" name="articleId" value={id} />
 			<StatusButton
 				type="submit"
 				name="intent"
 				value="delete-article"
 				variant="destructive"
+				size="sm"
 				status={isPending ? 'pending' : (form.status ?? 'idle')}
 				disabled={isPending}
-				className="w-full max-md:aspect-square max-md:px-0"
 			>
-				<Icon name="trash" className="scale-125 max-md:scale-150">
-					<span className="max-md:hidden">Delete</span>
-				</Icon>
+				<Icon name="trash">Delete</Icon>
 			</StatusButton>
 			<ErrorList errors={form.errors} id={form.errorId} />
 		</Form>
@@ -297,7 +371,7 @@ function CommentsSection({
 	actionData: Route.ComponentProps['actionData'] | undefined
 }) {
 	return (
-		<div className="border-border mt-10 border-t pt-8">
+		<div id="comments" className="border-border scroll-mt-28 border-t pt-8">
 			<h3 className="text-h5 mb-4">Comments</h3>
 			<ul className="flex flex-col gap-6">
 				{comments.map((comment) => (
@@ -402,6 +476,7 @@ function CommentForm({
 
 	return (
 		<Form method="POST" {...getFormProps(form)} className="flex flex-col gap-2">
+			<AuthenticityTokenInput />
 			<input type="hidden" name="articleId" value={articleId} />
 			{parentId ? (
 				<input type="hidden" name="parentId" value={parentId} />

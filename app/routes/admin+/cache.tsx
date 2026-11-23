@@ -8,6 +8,7 @@ import {
 	useSearchParams,
 	useSubmit,
 } from 'react-router'
+import { AuthenticityTokenInput } from 'remix-utils/csrf/react'
 import { GeneralErrorBoundary } from '#app/components/error-boundary'
 import { Field } from '#app/components/forms.tsx'
 import { Spacer } from '#app/components/spacer.tsx'
@@ -18,6 +19,7 @@ import {
 	lruCache,
 	searchCacheKeys,
 } from '#app/utils/cache.server.ts'
+import { validateCSRF } from '#app/utils/csrf.server.ts'
 import {
 	ensureInstance,
 	getAllInstances,
@@ -59,6 +61,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
 	await requireUserWithRole(request, 'admin')
 	const formData = await request.formData()
+	await validateCSRF(formData, request.headers)
 	const key = formData.get('cacheKey')
 	const { currentInstance } = await getInstanceInfo()
 	const instance = formData.get('instance') ?? currentInstance
@@ -209,6 +212,7 @@ function CacheKeyRow({
 	return (
 		<div className="flex items-center gap-2 font-mono">
 			<fetcher.Form method="POST">
+				<AuthenticityTokenInput />
 				<input type="hidden" name="cacheKey" value={cacheKey} />
 				<input type="hidden" name="instance" value={instance} />
 				<input type="hidden" name="type" value={type} />

@@ -2,11 +2,7 @@ import { type Route } from './+types/articles.index.ts'
 import { type Route as ArticlesRoute } from './+types/articles.ts'
 
 export default function ArticlesIndexRoute() {
-	return (
-		<div className="container pt-12">
-			<p className="text-body-md">Select a article</p>
-		</div>
-	)
+	return <p className="text-muted-foreground text-body-md">Select an article</p>
 }
 
 export const meta: Route.MetaFunction = ({ params, matches }) => {

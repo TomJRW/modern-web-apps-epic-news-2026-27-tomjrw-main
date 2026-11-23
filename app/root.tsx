@@ -1,4 +1,5 @@
 import { Outlet, useLoaderData } from 'react-router'
+import { AuthenticityTokenProvider } from 'remix-utils/csrf/react'
 import { type Route } from './+types/root.ts'
 import { type loader } from './__root.server.tsx'
 import { GeneralErrorBoundary } from './components/error-boundary.tsx'
@@ -22,16 +23,18 @@ export default function App() {
 	useToast(data?.toast)
 
 	return (
-		<Document nonce={nonce} honeyProps={data?.honeyProps}>
-			<div className="flex min-h-screen flex-col justify-between">
-				<HeaderWithSearch />
-				<div className="flex-1">
-					<Outlet />
+		<AuthenticityTokenProvider token={data?.csrfToken ?? ''}>
+			<Document nonce={nonce} honeyProps={data?.honeyProps}>
+				<div className="flex min-h-screen flex-col justify-between">
+					<HeaderWithSearch />
+					<div className="flex-1">
+						<Outlet />
+					</div>
+					<FooterBasic companyName="Epic News" />
 				</div>
-				<FooterBasic companyName="Epic News" />
-			</div>
-			<EpicToaster theme={data?.requestInfo.userPrefs.theme ?? 'dark'} />
-		</Document>
+				<EpicToaster theme={data?.requestInfo.userPrefs.theme ?? 'dark'} />
+			</Document>
+		</AuthenticityTokenProvider>
 	)
 }
 

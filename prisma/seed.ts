@@ -78,7 +78,37 @@ async function seed() {
 		{ objectKey: 'transformers/card-04.jpg' }, // Ratchet
 	]
 
-	const totalUsers = 5
+	// Team profile info for the "Meet the team" cards on the About page -
+	// these readers double as the site's community team, alongside Kody.
+	const teamProfiles = [
+		{
+			title: 'Community Moderator',
+			bio: 'Keeps the comment queue tidy and the Decepticon trolls out.',
+			social: { twitter: true, instagram: true, website: false },
+		},
+		{
+			title: 'Fan Correspondent',
+			bio: 'Covers conventions, panels and anything that leaks early.',
+			social: { twitter: true, instagram: false, website: true },
+		},
+		{
+			title: 'Contributing Writer',
+			bio: 'Writes opinion pieces and the occasional hot take on G1.',
+			social: { twitter: true, instagram: true, website: false },
+		},
+		{
+			title: 'Social Media Lead',
+			bio: 'Runs the socials and hunts down fresh product photography.',
+			social: { twitter: true, instagram: true, website: true },
+		},
+		{
+			title: 'Letters Editor',
+			bio: 'Reads every comment so the editors do not have to.',
+			social: { twitter: false, instagram: true, website: false },
+		},
+	]
+
+	const totalUsers = teamProfiles.length
 	console.time(`👤 Created ${totalUsers} users...`)
 
 	// These are regular readers - they can log in and comment on news
@@ -86,12 +116,24 @@ async function seed() {
 	const readers: Array<{ id: string }> = []
 	for (let index = 0; index < totalUsers; index++) {
 		const userData = createUser()
+		const profile = teamProfiles[index]
 		const user = await prisma.user.create({
 			select: { id: true },
 			data: {
 				...userData,
 				password: { create: createPassword(userData.username) },
 				roles: { connect: { name: 'user' } },
+				title: profile?.title,
+				bio: profile?.bio,
+				twitterUrl: profile?.social.twitter
+					? `https://x.com/${userData.username}`
+					: null,
+				instagramUrl: profile?.social.instagram
+					? `https://instagram.com/${userData.username}`
+					: null,
+				websiteUrl: profile?.social.website
+					? `https://${userData.username}.example.com`
+					: null,
 			},
 		})
 		readers.push(user)
@@ -136,6 +178,26 @@ async function seed() {
 				'an open Blokees instruction booklet showing the build steps for the SG Optimus Prime figure',
 			objectKey: 'transformers/blokees-4.jpg',
 		},
+		nautica: {
+			altText:
+				'a Studio Series IDW Autobot Nautica figure in its packaging, photographed on a wire shelf',
+			objectKey: 'transformers/nautica-01.jpg',
+		},
+		eternalWar: {
+			altText:
+				"key art for the mobile game Transformers: Eternal War, showing Optimus Prime and Megatron standing together against the Chaos Legion under the tagline 'Stand As One! Defeat The Chaos Legion'",
+			objectKey: 'transformers/eternal-war-04.jpg',
+		},
+		decepticonsAttack: {
+			altText:
+				"the cover of Transformers Volume 6: Decepticons Attack! from Skybound/Image Comics, showing Megatron roaring with his fusion cannon raised",
+			objectKey: 'transformers/decepticons-attack.jpg',
+		},
+		movieCountdown: {
+			altText:
+				"a starfield teaser graphic reading 'The Countdown Begins', promoting the free YouTube stream of The Transformers: The Movie",
+			objectKey: 'transformers/movie-stream.jpg',
+		},
 	}
 
 	const githubUser = await insertGitHubUser(MOCK_CODE_GITHUB)
@@ -146,6 +208,11 @@ async function seed() {
 			email: 'kody@kcd.dev',
 			username: 'kody',
 			name: 'Kody',
+			title: 'Editor-in-Chief',
+			bio: 'Runs the front page and writes most of the breaking news.',
+			twitterUrl: 'https://x.com/kody',
+			instagramUrl: 'https://instagram.com/kody',
+			websiteUrl: 'https://kody.example.com',
 			password: { create: createPassword('kodylovesyou') },
 			connections: {
 				create: {
@@ -183,21 +250,21 @@ async function seed() {
 			title: 'Transformers #38 and Decepticons Attack! Hit Shelves',
 			content:
 				"Skybound Entertainment released both Transformers #38 and Transformers Volume 6: Decepticons Attack! (collecting issues #31-36) on November 11th. The ongoing series continues to build out Skybound's take on the IDW-adjacent Transformers universe, and the new trade paperback is the fastest way to catch up before the next arc kicks off.",
-			images: [],
+			images: [tfImages.decepticonsAttack],
 		},
 		{
 			id: 'bb79cf45',
 			title: 'Watch The Transformers: The Movie Free This Thursday',
 			content:
 				"To mark the 40th anniversary, The Transformers: The Movie and the short film Optimus Prime: Awakening will stream free on YouTube on November 27th. If you've only ever seen it in clips and memes, this is the easiest way to finally watch Unicron devour a planet on the big (or small) screen, no subscription required.",
-			images: [],
+			images: [tfImages.movieCountdown],
 		},
 		{
 			id: '9f4308be',
 			title: 'Transformers: Eternal War Goes Live, Written by Simon Furman',
 			content:
 				"The mobile game Transformers: Eternal War has officially launched, with its story written by longtime Transformers comics writer Simon Furman. Early impressions point to a strategy-RPG structure layered over a genuinely plotted Cybertronian civil war campaign - a step up from the usual mobile tie-in formula.",
-			images: [],
+			images: [tfImages.eternalWar],
 		},
 		{
 			id: '306021fb',
@@ -218,7 +285,7 @@ async function seed() {
 			title: 'Studio Series Nautica Packaging Leaks Early',
 			content:
 				"Official in-hand packaging images for the Studio Series IDW Nautica figure have surfaced ahead of her formal reveal. Nautica has been a fan-requested character for the IDW-based Studio Series line for a while now, so even an early, unofficial look at the box art is enough to get collectors talking.",
-			images: [],
+			images: [tfImages.nautica],
 		},
 	]
 

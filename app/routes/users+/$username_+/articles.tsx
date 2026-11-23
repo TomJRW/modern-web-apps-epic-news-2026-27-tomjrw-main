@@ -1,10 +1,10 @@
 import { invariantResponse } from '@epic-web/invariant'
 import { Img } from 'openimg/react'
-import { Link, NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet, useMatches } from 'react-router'
 import { GeneralErrorBoundary } from '#app/components/error-boundary.tsx'
 import { Icon } from '#app/components/ui/icon.tsx'
 import { prisma } from '#app/utils/db.server.ts'
-import { cn, getUserImgSrc } from '#app/utils/misc.tsx'
+import { cn, getArticleImgSrc, getUserImgSrc } from '#app/utils/misc.tsx'
 import { useOptionalUser } from '#app/utils/user.ts'
 import { type Route } from './+types/articles.ts'
 
@@ -15,7 +15,14 @@ export async function loader({ params }: Route.LoaderArgs) {
 			name: true,
 			username: true,
 			image: { select: { objectKey: true } },
-			articles: { select: { id: true, title: true } },
+			articles: {
+				orderBy: { createdAt: 'desc' },
+				select: {
+					id: true,
+					title: true,
+					images: { take: 1, select: { objectKey: true } },
+				},
+			},
 		},
 		where: { username: params.username },
 	})
@@ -27,63 +34,95 @@ export async function loader({ params }: Route.LoaderArgs) {
 
 export default function ArticlesRoute({ loaderData }: Route.ComponentProps) {
 	const user = useOptionalUser()
+	const matches = useMatches()
+	// The article-view route builds its own contents/related-articles layout,
+	// so this shell drops its browsing sidebar there and just gives it the
+	// full width.
+	const isViewingArticle = matches.some(
+		(m) => m.id === 'routes/users+/$username_+/articles.$articleId',
+	)
 	const isOwner = user?.id === loaderData.owner.id
 	const ownerDisplayName = loaderData.owner.name ?? loaderData.owner.username
-	const navLinkDefaultClassName =
-		'line-clamp-2 block rounded-l-full py-2 pl-8 pr-6 text-base lg:text-xl'
+
+	if (isViewingArticle) {
+		return (
+			<main className="container py-10">
+				<Outlet />
+			</main>
+		)
+	}
+
 	return (
-		<main className="container flex min-h-[800px] flex-1 px-0 pb-12 md:px-8">
-			<div className="bg-muted grid w-full grid-cols-4 pl-2 md:container md:rounded-3xl md:pr-0">
-				<div className="relative col-span-1">
-					<div className="absolute inset-0 flex flex-col">
-						<Link
-							to={`/users/${loaderData.owner.username}`}
-							className="bg-muted flex flex-col items-center justify-center gap-2 pt-12 pr-4 pb-4 pl-8 xl:flex-row xl:justify-start xl:gap-4"
-						>
-							<Img
-								src={getUserImgSrc(loaderData.owner.image?.objectKey)}
-								alt={ownerDisplayName}
-								className="size-16 rounded-full object-cover xl:size-24"
-								width={256}
-								height={256}
-							/>
-							<h1 className="text-center text-base font-bold md:text-lg lg:text-left lg:text-2xl">
-								{ownerDisplayName}'s Articles
-							</h1>
-						</Link>
-						<ul className="overflow-x-hidden overflow-y-auto pb-12">
-							{isOwner ? (
-								<li className="p-1 pr-0">
-									<NavLink
-										to="new"
-										className={({ isActive }) =>
-											cn(navLinkDefaultClassName, isActive && 'bg-accent')
-										}
-									>
-										<Icon name="plus">New Article</Icon>
-									</NavLink>
-								</li>
-							) : null}
-							{loaderData.owner.articles.map((article) => (
-								<li key={article.id} className="p-1 pr-0">
-									<NavLink
-										to={article.id}
-										preventScrollReset
-										prefetch="intent"
-										className={({ isActive }) =>
-											cn(navLinkDefaultClassName, isActive && 'bg-accent')
-										}
-									>
-										{article.title}
-									</NavLink>
-								</li>
-							))}
-						</ul>
+		<main className="container grid gap-8 py-10 lg:grid-cols-[280px_1fr]">
+			<aside>
+				<Link
+					to={`/users/${loaderData.owner.username}`}
+					className="mb-6 flex items-center gap-3"
+				>
+					<Img
+						src={getUserImgSrc(loaderData.owner.image?.objectKey)}
+						alt={ownerDisplayName}
+						className="size-12 rounded-full object-cover"
+						width={128}
+						height={128}
+					/>
+					<div>
+						<p className="font-bold">{ownerDisplayName}</p>
+						<p className="text-muted-foreground text-body-2xs">Articles</p>
 					</div>
-				</div>
-				<div className="bg-accent relative col-span-3 md:rounded-r-3xl">
-					<Outlet />
-				</div>
+				</Link>
+
+				<ul className="flex flex-col gap-2">
+					{isOwner ? (
+						<li>
+							<NavLink
+								to="new"
+								className={({ isActive }) =>
+									cn(
+										'border-border text-body-xs flex items-center gap-2 rounded-lg border border-dashed p-3 font-bold',
+										isActive && 'bg-accent',
+									)
+								}
+							>
+								<Icon name="plus">New Article</Icon>
+							</NavLink>
+						</li>
+					) : null}
+					{loaderData.owner.articles.map((article) => (
+						<li key={article.id}>
+							<NavLink
+								to={article.id}
+								preventScrollReset
+								prefetch="intent"
+								className={({ isActive }) =>
+									cn(
+										'hover:bg-muted flex items-center gap-3 rounded-lg p-2 transition-colors',
+										isActive && 'bg-accent',
+									)
+								}
+							>
+								{article.images[0] ? (
+									<Img
+										src={getArticleImgSrc(article.images[0].objectKey)}
+										alt=""
+										className="size-12 flex-none rounded-md object-cover"
+										width={96}
+										height={96}
+									/>
+								) : (
+									<div className="bg-muted size-12 flex-none rounded-md" />
+								)}
+								<span className="text-body-xs line-clamp-2 font-semibold">
+									{article.title}
+								</span>
+							</NavLink>
+						</li>
+					))}
+				</ul>
+			</aside>
+
+			<div>
+				<Outlet />
 			</div>
 		</main>
 	)

@@ -11,6 +11,7 @@ import { getZodConstraint, parseWithZod } from '@conform-to/zod'
 import { Img } from 'openimg/react'
 import { useState } from 'react'
 import { Form } from 'react-router'
+import { AuthenticityTokenInput } from 'remix-utils/csrf/react'
 import { z } from 'zod'
 import { GeneralErrorBoundary } from '#app/components/error-boundary.tsx'
 import { floatingToolbarClassName } from '#app/components/floating-toolbar.tsx'
@@ -83,6 +84,7 @@ export function ArticleEditor({
 					{...getFormProps(form)}
 					encType="multipart/form-data"
 				>
+					<AuthenticityTokenInput />
 					{/*
 					This hidden submit button is here to ensure that when the user hits
 					"enter" on an input field, the primary form function is submitted

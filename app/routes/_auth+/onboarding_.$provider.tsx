@@ -12,6 +12,7 @@ import {
 	Form,
 	useSearchParams,
 } from 'react-router'
+import { AuthenticityTokenInput } from 'remix-utils/csrf/react'
 import { safeRedirect } from 'remix-utils/safe-redirect'
 import { z } from 'zod'
 import { CheckboxField, ErrorList, Field } from '#app/components/forms.tsx'
@@ -23,6 +24,7 @@ import {
 	requireAnonymous,
 } from '#app/utils/auth.server.ts'
 import { ProviderNameSchema } from '#app/utils/connections.tsx'
+import { validateCSRF } from '#app/utils/csrf.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
 import { useIsPending } from '#app/utils/misc.tsx'
 import { authSessionStorage } from '#app/utils/session.server.ts'
@@ -97,6 +99,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 		params,
 	})
 	const formData = await request.formData()
+	await validateCSRF(formData, request.headers)
 	const verifySession = await verifySessionStorage.getSession(
 		request.headers.get('cookie'),
 	)
@@ -196,6 +199,7 @@ export default function OnboardingProviderRoute({
 					className="mx-auto max-w-sm min-w-full sm:min-w-[368px]"
 					{...getFormProps(form)}
 				>
+					<AuthenticityTokenInput />
 					{fields.imageUrl.initialValue ? (
 						<div className="mb-4 flex flex-col items-center justify-center gap-4">
 							<img

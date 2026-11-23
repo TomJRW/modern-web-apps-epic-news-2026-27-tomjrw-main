@@ -2,10 +2,12 @@ import { useForm, getFormProps } from '@conform-to/react'
 import { parseWithZod } from '@conform-to/zod'
 import { invariantResponse } from '@epic-web/invariant'
 import { data, redirect, useFetcher, useFetchers } from 'react-router'
+import { AuthenticityTokenInput } from 'remix-utils/csrf/react'
 import { ServerOnly } from 'remix-utils/server-only'
 import { z } from 'zod'
 import { Icon } from '#app/components/ui/icon.tsx'
 import { useHints, useOptionalHints } from '#app/utils/client-hints.tsx'
+import { validateCSRF } from '#app/utils/csrf.server.ts'
 import {
 	useOptionalRequestInfo,
 	useRequestInfo,
@@ -20,6 +22,7 @@ const ThemeFormSchema = z.object({
 
 export async function action({ request }: Route.ActionArgs) {
 	const formData = await request.formData()
+	await validateCSRF(formData, request.headers)
 	const submission = parseWithZod(formData, {
 		schema: ThemeFormSchema,
 	})
@@ -79,6 +82,7 @@ export function ThemeSwitch({
 			{...getFormProps(form)}
 			action="/resources/theme-switch"
 		>
+			<AuthenticityTokenInput />
 			<ServerOnly>
 				{() => (
 					<input type="hidden" name="redirectTo" value={requestInfo.path} />

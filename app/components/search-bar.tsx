@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { Form, useSearchParams, useSubmit } from 'react-router'
-import { useDebounce, useIsPending } from '#app/utils/misc.tsx'
+import { cn, useDebounce, useIsPending } from '#app/utils/misc.tsx'
 import { Icon } from './ui/icon.tsx'
 import { Input } from './ui/input.tsx'
 import { Label } from './ui/label.tsx'
@@ -10,17 +10,21 @@ export function SearchBar({
 	status,
 	autoFocus = false,
 	autoSubmit = false,
+	action = '/users',
+	inputClassName,
 }: {
 	status: 'idle' | 'pending' | 'success' | 'error'
 	autoFocus?: boolean
 	autoSubmit?: boolean
+	action?: string
+	inputClassName?: string
 }) {
 	const id = useId()
 	const [searchParams] = useSearchParams()
 	const submit = useSubmit()
 	const isSubmitting = useIsPending({
 		formMethod: 'GET',
-		formAction: '/users',
+		formAction: action,
 	})
 
 	const handleFormChange = useDebounce(async (form: HTMLFormElement) => {
@@ -30,7 +34,7 @@ export function SearchBar({
 	return (
 		<Form
 			method="GET"
-			action="/users"
+			action={action}
 			className="flex flex-wrap items-center justify-center gap-2"
 			onChange={(e) => autoSubmit && handleFormChange(e.currentTarget)}
 		>
@@ -44,7 +48,7 @@ export function SearchBar({
 					id={id}
 					defaultValue={searchParams.get('search') ?? ''}
 					placeholder="Search"
-					className="w-full"
+					className={cn('w-full', inputClassName)}
 					autoFocus={autoFocus}
 				/>
 			</div>

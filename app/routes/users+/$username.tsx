@@ -1,4 +1,5 @@
 import { invariantResponse } from '@epic-web/invariant'
+import { formatDistanceToNow } from 'date-fns'
 import { Img } from 'openimg/react'
 import {
 	type LoaderFunctionArgs,
@@ -7,11 +8,10 @@ import {
 	useLoaderData,
 } from 'react-router'
 import { GeneralErrorBoundary } from '#app/components/error-boundary.tsx'
-import { Spacer } from '#app/components/spacer.tsx'
 import { Button } from '#app/components/ui/button.tsx'
 import { Icon } from '#app/components/ui/icon.tsx'
 import { prisma } from '#app/utils/db.server.ts'
-import { getUserImgSrc } from '#app/utils/misc.tsx'
+import { getArticleImgSrc, getUserImgSrc } from '#app/utils/misc.tsx'
 import { useOptionalUser } from '#app/utils/user.ts'
 import { type Route } from './+types/$username.ts'
 
@@ -22,7 +22,21 @@ export async function loader({ params }: LoaderFunctionArgs) {
 			name: true,
 			username: true,
 			createdAt: true,
+			title: true,
+			bio: true,
+			twitterUrl: true,
+			instagramUrl: true,
+			websiteUrl: true,
 			image: { select: { id: true, objectKey: true } },
+			articles: {
+				orderBy: { createdAt: 'desc' },
+				select: {
+					id: true,
+					title: true,
+					createdAt: true,
+					images: { take: 1, select: { altText: true, objectKey: true } },
+				},
+			},
 		},
 		where: {
 			username: params.username,
@@ -42,33 +56,81 @@ export default function ProfileRoute() {
 	const isLoggedInUser = user.id === loggedInUser?.id
 
 	return (
-		<div className="container mt-36 mb-48 flex flex-col items-center justify-center">
-			<Spacer size="4xs" />
+		<main className="container py-10">
+			<div className="grid gap-8 lg:grid-cols-[320px_1fr]">
+				<div className="bg-muted flex flex-col items-center rounded-3xl p-8 text-center lg:sticky lg:top-28 lg:self-start">
+					<Img
+						src={getUserImgSrc(data.user.image?.objectKey)}
+						alt={userDisplayName}
+						className="size-32 rounded-full object-cover"
+						width={256}
+						height={256}
+					/>
 
-			<div className="bg-muted container flex flex-col items-center rounded-3xl p-12">
-				<div className="relative w-52">
-					<div className="absolute -top-40">
-						<div className="relative">
-							<Img
-								src={getUserImgSrc(data.user.image?.objectKey)}
-								alt={userDisplayName}
-								className="size-52 rounded-full object-cover"
-								width={832}
-								height={832}
-							/>
-						</div>
-					</div>
-				</div>
-
-				<Spacer size="sm" />
-
-				<div className="flex flex-col items-center">
-					<div className="flex flex-wrap items-center justify-center gap-4">
-						<h1 className="text-h2 text-center">{userDisplayName}</h1>
-					</div>
-					<p className="text-muted-foreground mt-2 text-center">
+					<h1 className="text-h4 mt-4">{userDisplayName}</h1>
+					{user.title ? (
+						<p className="text-primary mt-1 font-semibold">{user.title}</p>
+					) : null}
+					<p className="text-muted-foreground text-body-xs mt-2">
 						Joined {data.userJoinedDisplay}
 					</p>
+					{user.bio ? (
+						<p className="text-muted-foreground mt-4">{user.bio}</p>
+					) : null}
+					{user.twitterUrl || user.instagramUrl || user.websiteUrl ? (
+						<div className="text-muted-foreground mt-4 flex gap-4">
+							{user.twitterUrl ? (
+								<a
+									href={user.twitterUrl}
+									target="_blank"
+									rel="noreferrer noopener"
+									aria-label={`${userDisplayName} on X`}
+									className="hover:text-primary"
+								>
+									<Icon name="brand-x" size="md" />
+								</a>
+							) : null}
+							{user.instagramUrl ? (
+								<a
+									href={user.instagramUrl}
+									target="_blank"
+									rel="noreferrer noopener"
+									aria-label={`${userDisplayName} on Instagram`}
+									className="hover:text-primary"
+								>
+									<Icon name="brand-instagram" size="md" />
+								</a>
+							) : null}
+							{user.websiteUrl ? (
+								<a
+									href={user.websiteUrl}
+									target="_blank"
+									rel="noreferrer noopener"
+									aria-label={`${userDisplayName}'s website`}
+									className="hover:text-primary"
+								>
+									<Icon name="link-2" size="md" />
+								</a>
+							) : null}
+						</div>
+					) : null}
+
+					<div className="mt-6 flex flex-col gap-2">
+						{isLoggedInUser ? (
+							<>
+								<Button asChild size="sm">
+									<Link to="articles" prefetch="intent">
+										My articles
+									</Link>
+								</Button>
+								<Button asChild variant="secondary" size="sm">
+									<Link to="/settings/profile" prefetch="intent">
+										Edit profile
+									</Link>
+								</Button>
+							</>
+						) : null}
+					</div>
 					{isLoggedInUser ? (
 						<Form action="/logout" method="POST" className="mt-3">
 							<Button type="submit" variant="link" size="pill">
@@ -78,31 +140,47 @@ export default function ProfileRoute() {
 							</Button>
 						</Form>
 					) : null}
-					<div className="mt-10 flex gap-4">
-						{isLoggedInUser ? (
-							<>
-								<Button asChild>
-									<Link to="articles" prefetch="intent">
-										My articles
+				</div>
+
+				<div>
+					{user.articles.length === 0 ? (
+						<p className="text-muted-foreground">
+							No articles published yet.
+						</p>
+					) : (
+						<ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+							{user.articles.map((article) => (
+								<li key={article.id}>
+									<Link
+										to={`articles/${article.id}`}
+										prefetch="intent"
+										className="group flex h-full flex-col"
+									>
+										{article.images[0] ? (
+											<Img
+												src={getArticleImgSrc(article.images[0].objectKey)}
+												alt={article.images[0].altText ?? ''}
+												className="aspect-video w-full rounded-xl object-cover"
+												width={640}
+												height={360}
+											/>
+										) : (
+											<div className="bg-muted aspect-video w-full rounded-xl" />
+										)}
+										<h3 className="text-body-lg mt-3 line-clamp-2 min-h-[4rem] font-bold group-hover:underline">
+											{article.title}
+										</h3>
+										<p className="text-body-xs text-muted-foreground mt-auto pt-1">
+											{formatDistanceToNow(new Date(article.createdAt))} ago
+										</p>
 									</Link>
-								</Button>
-								<Button asChild>
-									<Link to="/settings/profile" prefetch="intent">
-										Edit profile
-									</Link>
-								</Button>
-							</>
-						) : (
-							<Button asChild>
-								<Link to="articles" prefetch="intent">
-									{userDisplayName}'s articles
-								</Link>
-							</Button>
-						)}
-					</div>
+								</li>
+							))}
+						</ul>
+					)}
 				</div>
 			</div>
-		</div>
+		</main>
 	)
 }
 

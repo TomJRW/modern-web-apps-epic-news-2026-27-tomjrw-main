@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE "User" ADD COLUMN "bio" TEXT;
+ALTER TABLE "User" ADD COLUMN "instagramUrl" TEXT;
+ALTER TABLE "User" ADD COLUMN "title" TEXT;
+ALTER TABLE "User" ADD COLUMN "twitterUrl" TEXT;
+ALTER TABLE "User" ADD COLUMN "websiteUrl" TEXT;

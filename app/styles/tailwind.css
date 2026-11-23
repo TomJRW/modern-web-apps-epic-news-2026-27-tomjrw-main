@@ -217,4 +217,10 @@
 	::file-selector-button {
 		border-color: hsl(var(--border));
 	}
+
+	@media (prefers-reduced-motion: reduce) {
+		html {
+			scroll-behavior: auto;
+		}
+	}
 }
