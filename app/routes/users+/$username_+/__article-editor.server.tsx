@@ -5,6 +5,7 @@ import { data, redirect, type ActionFunctionArgs } from 'react-router'
 import { z } from 'zod'
 import { requireUserId } from '#app/utils/auth.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
+import { requireUserWithPermission } from '#app/utils/permissions.server.ts'
 import { uploadArticleImage } from '#app/utils/storage.server.ts'
 import {
 	MAX_UPLOAD_SIZE,
@@ -31,13 +32,20 @@ export async function action({ request }: ActionFunctionArgs) {
 		maxFileSize: MAX_UPLOAD_SIZE,
 	})
 
+	// Only admins can publish news articles. Posting a new article needs
+	// "create", editing an existing one needs "update".
+	await requireUserWithPermission(
+		request,
+		formData.get('id') ? 'update:article:any' : 'create:article:any',
+	)
+
 	const submission = await parseWithZod(formData, {
 		schema: ArticleEditorSchema.superRefine(async (data, ctx) => {
 			if (!data.id) return
 
 			const article = await prisma.article.findUnique({
 				select: { id: true },
-				where: { id: data.id, ownerId: userId },
+				where: { id: data.id },
 			})
 			if (!article) {
 				ctx.addIssue({

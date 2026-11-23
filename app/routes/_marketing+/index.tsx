@@ -1,101 +1,106 @@
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from '#app/components/ui/tooltip.tsx'
-import { cn } from '#app/utils/misc.tsx'
+import { formatDistanceToNow } from 'date-fns'
+import { Img } from 'openimg/react'
+import { Link } from 'react-router'
+import { prisma } from '#app/utils/db.server.ts'
+import { getArticleImgSrc } from '#app/utils/misc.tsx'
 import { type Route } from './+types/index.ts'
-import { logos } from './logos/logos.ts'
 
-export const meta: Route.MetaFunction = () => [{ title: 'Epic News' }]
+export const meta: Route.MetaFunction = () => [
+	{ title: 'Epic News' },
+	{ name: 'description', content: 'The latest news, written by our team.' },
+]
 
-// Tailwind Grid cell classes lookup
-const columnClasses: Record<(typeof logos)[number]['column'], string> = {
-	1: 'xl:col-start-1',
-	2: 'xl:col-start-2',
-	3: 'xl:col-start-3',
-	4: 'xl:col-start-4',
-	5: 'xl:col-start-5',
+export async function loader() {
+	const articles = await prisma.article.findMany({
+		orderBy: { createdAt: 'desc' },
+		take: 12,
+		select: {
+			id: true,
+			title: true,
+			content: true,
+			createdAt: true,
+			owner: { select: { username: true, name: true } },
+			images: { take: 1, select: { altText: true, objectKey: true } },
+		},
+	})
+
+	return { articles }
 }
-const rowClasses: Record<(typeof logos)[number]['row'], string> = {
-	1: 'xl:row-start-1',
-	2: 'xl:row-start-2',
-	3: 'xl:row-start-3',
-	4: 'xl:row-start-4',
-	5: 'xl:row-start-5',
-	6: 'xl:row-start-6',
-}
 
-export default function Index() {
+export default function Index({ loaderData }: Route.ComponentProps) {
+	const [headline, ...rest] = loaderData.articles
+
 	return (
-		<main className="font-poppins grid h-full place-items-center">
-			<div className="grid place-items-center px-4 py-16 xl:grid-cols-2 xl:gap-24">
-				<div className="flex max-w-md flex-col items-center text-center xl:order-2 xl:items-start xl:text-left">
-					<a
-						href="https://www.epicweb.dev/stack"
-						className="animate-slide-top xl:animate-slide-left [animation-fill-mode:backwards] xl:[animation-delay:0.5s] xl:[animation-fill-mode:backwards]"
-					>
-						<svg
-							className="text-foreground size-20 xl:-mt-4"
-							xmlns="http://www.w3.org/2000/svg"
-							fill="none"
-							viewBox="0 0 65 65"
-						>
-							<path
-								fill="currentColor"
-								d="M39.445 25.555 37 17.163 65 0 47.821 28l-8.376-2.445Zm-13.89 0L28 17.163 0 0l17.179 28 8.376-2.445Zm13.89 13.89L37 47.837 65 65 47.821 37l-8.376 2.445Zm-13.89 0L28 47.837 0 65l17.179-28 8.376 2.445Z"
-							></path>
-						</svg>
-					</a>
-					<h1
-						data-heading
-						className="animate-slide-top text-foreground xl:animate-slide-left mt-8 text-4xl font-medium [animation-delay:0.3s] [animation-fill-mode:backwards] md:text-5xl xl:mt-4 xl:text-6xl xl:[animation-delay:0.8s] xl:[animation-fill-mode:backwards]"
-					>
-						<a href="https://www.epicweb.dev/stack">The Epic Stack</a>
-					</h1>
-					<p
-						data-paragraph
-						className="animate-slide-top text-muted-foreground xl:animate-slide-left mt-6 text-xl/7 [animation-delay:0.8s] [animation-fill-mode:backwards] xl:mt-8 xl:text-xl/6 xl:leading-10 xl:[animation-delay:1s] xl:[animation-fill-mode:backwards]"
-					>
-						Check the{' '}
-						<a
-							className="underline hover:no-underline"
-							href="https://github.com/epicweb-dev/epic-stack/blob/main/docs/getting-started.md"
-						>
-							Getting Started guide
-						</a>{' '}
-						file for how to get your project off the ground!
-					</p>
-				</div>
-				<ul className="mt-16 flex max-w-3xl flex-wrap justify-center gap-2 sm:gap-4 xl:mt-0 xl:grid xl:grid-flow-col xl:grid-cols-5 xl:grid-rows-6">
-					<TooltipProvider>
-						{logos.map((logo, i) => (
-							<li
-								key={logo.href}
-								className={cn(
-									columnClasses[logo.column],
-									rowClasses[logo.row],
-									'animate-roll-reveal [animation-fill-mode:backwards]',
-								)}
-								style={{ animationDelay: `${i * 0.07}s` }}
-							>
-								<Tooltip>
-									<TooltipTrigger asChild>
-										<a
-											href={logo.href}
-											className="grid size-20 place-items-center rounded-2xl bg-violet-600/10 p-4 transition hover:-rotate-6 hover:bg-violet-600/15 sm:size-24 dark:bg-violet-200 dark:hover:bg-violet-100"
-										>
-											<img src={logo.src} alt="" />
-										</a>
-									</TooltipTrigger>
-									<TooltipContent>{logo.alt}</TooltipContent>
-								</Tooltip>
-							</li>
-						))}
-					</TooltipProvider>
-				</ul>
+		<main className="container py-10">
+			<div className="mb-10 border-b border-border pb-6">
+				<p className="text-primary text-caption uppercase tracking-widest">
+					Breaking
+				</p>
+				<h1 className="text-h2 md:text-h1">Epic News</h1>
 			</div>
+
+			{headline ? (
+				<Link
+					to={`/users/${headline.owner.username}/articles/${headline.id}`}
+					className="group mb-10 grid gap-6 md:grid-cols-2 md:items-center"
+				>
+					{headline.images[0] ? (
+						<Img
+							src={getArticleImgSrc(headline.images[0].objectKey)}
+							alt={headline.images[0].altText ?? ''}
+							className="aspect-video w-full rounded-2xl object-cover"
+							width={960}
+							height={540}
+						/>
+					) : (
+						<div className="bg-muted aspect-video w-full rounded-2xl" />
+					)}
+					<div>
+						<h2 className="text-h3 group-hover:underline">{headline.title}</h2>
+						<p className="text-muted-foreground mt-3 line-clamp-3">
+							{headline.content}
+						</p>
+						<p className="text-body-xs text-muted-foreground mt-4">
+							By {headline.owner.name ?? headline.owner.username} ·{' '}
+							{formatDistanceToNow(new Date(headline.createdAt))} ago
+						</p>
+					</div>
+				</Link>
+			) : (
+				<p className="text-muted-foreground">
+					No articles have been published yet.
+				</p>
+			)}
+
+			<ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+				{rest.map((article) => (
+					<li key={article.id}>
+						<Link
+							to={`/users/${article.owner.username}/articles/${article.id}`}
+							className="group block"
+						>
+							{article.images[0] ? (
+								<Img
+									src={getArticleImgSrc(article.images[0].objectKey)}
+									alt={article.images[0].altText ?? ''}
+									className="aspect-video w-full rounded-xl object-cover"
+									width={640}
+									height={360}
+								/>
+							) : (
+								<div className="bg-muted aspect-video w-full rounded-xl" />
+							)}
+							<h3 className="text-body-lg mt-3 font-bold group-hover:underline">
+								{article.title}
+							</h3>
+							<p className="text-body-xs text-muted-foreground mt-1">
+								By {article.owner.name ?? article.owner.username} ·{' '}
+								{formatDistanceToNow(new Date(article.createdAt))} ago
+							</p>
+						</Link>
+					</li>
+				))}
+			</ul>
 		</main>
 	)
 }

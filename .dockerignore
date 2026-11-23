@@ -1,0 +1,14 @@
+node_modules
+build
+server-build
+.cache
+.git
+.github
+.idea
+.vscode
+*.log
+prisma/data.db
+prisma/data.db-journal
+other/cache.db
+tests/prisma
+docs

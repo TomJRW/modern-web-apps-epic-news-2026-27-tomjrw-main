@@ -1,0 +1,74 @@
+{
+  "./tests/fixtures/images/tests/fixtures/images/kody-articles/cute-koala-png-w-640-h-360-fit-base.avif": {
+    "size": 9266,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/kody-articles/koala-cuddle-png-w-640-h-360-fit-base.avif": {
+    "size": 13114,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/kody-articles/koala-mentor-png-w-640-h-360-fit-base.avif": {
+    "size": 13985,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/kody-articles/koala-coder-png-w-640-h-360-fit-base.avif": {
+    "size": 13591,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/kody-articles/mountain-png-w-640-h-360-fit-base.avif": {
+    "size": 18598,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/kody-articles/koala-soccer-png-w-960-h-540-fit-base.avif": {
+    "size": 29202,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/user/kody-png-w-256-h-256-fit-base.avif": {
+    "size": 8958,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/kody-articles/koala-soccer-png-w-512-h-512-fit-base.avif": {
+    "size": 19342,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/kody-articles/cute-koala-png-w-512-h-512-fit-base.avif": {
+    "size": 12454,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/kody-articles/koala-eating-png-w-512-h-512-fit-base.avif": {
+    "size": 23477,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/user/0-jpg-w-256-h-256-fit-base.avif": {
+    "size": 3536,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-05-jpg-w-640-h-360-fit-base.avif": {
+    "size": 17476,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/blokees-4-jpg-w-640-h-360-fit-base.avif": {
+    "size": 19840,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-01-jpg-w-640-h-360-fit-base.avif": {
+    "size": 26136,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/blokees-1-jpg-w-640-h-360-fit-base.avif": {
+    "size": 30485,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-02-jpg-w-256-h-256-fit-base.avif": {
+    "size": 10643,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-05-jpg-w-512-h-512-fit-base.avif": {
+    "size": 23168,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-01-jpg-w-512-h-512-fit-base.avif": {
+    "size": 32702,
+    "contentType": "image/avif"
+  }
+}

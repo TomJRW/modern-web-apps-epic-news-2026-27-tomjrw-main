@@ -1,8 +1,12 @@
-import { useLoaderData } from 'react-router'
+import { Outlet, useLoaderData } from 'react-router'
 import { type Route } from './+types/root.ts'
 import { type loader } from './__root.server.tsx'
 import { GeneralErrorBoundary } from './components/error-boundary.tsx'
+import FooterBasic from './components/organisms/Footer/FooterBasic.tsx'
+import HeaderWithSearch from './components/organisms/HeaderWithSearch/index.tsx'
 import Document from './components/shared-layout/Document.tsx'
+import { useToast } from './components/toaster.tsx'
+import { EpicToaster } from './components/ui/sonner.tsx'
 import { useNonce } from './utils/nonce-provider.ts'
 import rootLinkElements from './utils/providers/rootLinkElements.ts'
 
@@ -15,16 +19,18 @@ export { headers, loader } from './__root.server.tsx'
 export default function App() {
 	const data = useLoaderData<typeof loader | null>()
 	const nonce = useNonce()
+	useToast(data?.toast)
 
 	return (
 		<Document nonce={nonce} honeyProps={data?.honeyProps}>
-			<div className="flex h-screen flex-col justify-between">
+			<div className="flex min-h-screen flex-col justify-between">
+				<HeaderWithSearch />
 				<div className="flex-1">
-					<main className="grid h-full place-items-center">
-						<h1 className="text-mega">Welcome to Epic News!</h1>
-					</main>
+					<Outlet />
 				</div>
+				<FooterBasic companyName="Epic News" />
 			</div>
+			<EpicToaster theme={data?.requestInfo.userPrefs.theme ?? 'dark'} />
 		</Document>
 	)
 }

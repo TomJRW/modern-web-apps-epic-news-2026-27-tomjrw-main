@@ -139,8 +139,14 @@ dist
 prisma/dev.db
 prisma/data.db
 
-# Uploaded image files and github mock users
-tests/fixtures
+# Uploaded image files and github mock users (generated at test/dev run
+# time - this is narrower than just "tests/fixtures" so that static seed
+# images, like the real Transformers press photos in images/transformers,
+# still get committed and ship with the repo).
+tests/fixtures/uploaded
+tests/fixtures/github/users.*.json
+# Captured mock emails can contain real addresses from local testing.
+tests/fixtures/email
 
 # React Router build output
 server-build/

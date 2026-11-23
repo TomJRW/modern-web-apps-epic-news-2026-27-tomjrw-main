@@ -11,11 +11,15 @@ export default function HeaderWithSearch() {
 	const user = useOptionalUser()
 
 	return (
-		<header className="container py-6">
-			<nav className="flex flex-wrap items-center justify-between gap-4 sm:flex-nowrap md:gap-8">
-				<div className="ml-auto hidden max-w-sm flex-1 sm:block">
-					{searchBar}
-				</div>
+		<header className="border-border bg-background border-b py-4">
+			<nav className="container flex flex-wrap items-center justify-between gap-4 sm:flex-nowrap md:gap-8">
+				<Link
+					to="/"
+					className="text-h5 font-bold tracking-tight whitespace-nowrap uppercase"
+				>
+					Epic <span className="text-primary">News</span>
+				</Link>
+				<div className="hidden max-w-sm flex-1 sm:block">{searchBar}</div>
 				<div className="flex items-center gap-10">
 					{user ? (
 						<UserDropdown />

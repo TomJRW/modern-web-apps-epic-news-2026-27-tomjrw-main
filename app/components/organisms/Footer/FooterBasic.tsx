@@ -1,4 +1,4 @@
-import logo from '#/app/assets/svg/icon-placeholder.svg'
+import logo from '#app/assets/svg/icon-placeholder.svg'
 
 export interface FooterProps {
 	companyName?: string

@@ -1,0 +1,26 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    ports:
+      # Host port 3500 maps to the container's 3000. Change the left-hand
+      # side if 3500 is also taken on your machine.
+      - '3500:3000'
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: development
+      MOCKS: 'true'
+      DATABASE_PATH: /data/data.db
+      DATABASE_URL: 'file:/data/data.db?connection_limit=1'
+      CACHE_DATABASE_PATH: /data/cache.db
+    volumes:
+      # Persist the SQLite database (and uploaded file mocks) across
+      # container restarts, without copying node_modules out to the host.
+      - db-data:/data
+      - .:/app
+      - /app/node_modules
+
+volumes:
+  db-data:

@@ -1,14 +1,15 @@
 import { invariantResponse } from '@epic-web/invariant'
 import { GeneralErrorBoundary } from '#app/components/error-boundary.tsx'
-import { requireUserId } from '#app/utils/auth.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
+import { requireUserWithPermission } from '#app/utils/permissions.server.ts'
 import { type Route } from './+types/articles.$articleId_.edit.ts'
 import { ArticleEditor } from './__article-editor.tsx'
 
 export { action } from './__article-editor.server.tsx'
 
 export async function loader({ params, request }: Route.LoaderArgs) {
-	const userId = await requireUserId(request)
+	// Only admins are allowed to edit news articles.
+	await requireUserWithPermission(request, 'update:article:any')
 	const article = await prisma.article.findFirst({
 		select: {
 			id: true,
@@ -24,7 +25,6 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 		},
 		where: {
 			id: params.articleId,
-			ownerId: userId,
 		},
 	})
 	invariantResponse(article, 'Not found', { status: 404 })
@@ -42,6 +42,7 @@ export function ErrorBoundary() {
 	return (
 		<GeneralErrorBoundary
 			statusHandlers={{
+				403: () => <p>Only admins can edit news articles</p>,
 				404: ({ params }) => (
 					<p>No article with the id "{params.articleId}" exists</p>
 				),

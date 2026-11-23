@@ -2,7 +2,7 @@ import { Img } from 'openimg/react'
 import { useRef } from 'react'
 import { Link, Form } from 'react-router'
 import { getUserImgSrc } from '#app/utils/misc.tsx'
-import { useUser } from '#app/utils/user.ts'
+import { userHasPermission, useUser } from '#app/utils/user.ts'
 import { Button } from './ui/button'
 import {
 	DropdownMenu,
@@ -16,6 +16,8 @@ import { Icon } from './ui/icon'
 export function UserDropdown() {
 	const user = useUser()
 	const formRef = useRef<HTMLFormElement>(null)
+	const canPublish = userHasPermission(user, 'create:article:any')
+	const canModerate = userHasPermission(user, 'update:comment:any')
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
@@ -51,12 +53,37 @@ export function UserDropdown() {
 						</Link>
 					</DropdownMenuItem>
 					<DropdownMenuItem asChild>
-						<Link prefetch="intent" to={`/users/${user.username}/articles`}>
-							<Icon className="text-body-md" name="pencil-2">
-								Articles
+						<Link prefetch="intent" to={`/users/${user.username}/inbox`}>
+							<Icon className="text-body-md" name="envelope-closed">
+								Inbox
 							</Icon>
 						</Link>
 					</DropdownMenuItem>
+					<DropdownMenuItem asChild>
+						<Link prefetch="intent" to={`/users/${user.username}/comments`}>
+							<Icon className="text-body-md" name="file-text">
+								My comments
+							</Icon>
+						</Link>
+					</DropdownMenuItem>
+					{canPublish ? (
+						<DropdownMenuItem asChild>
+							<Link prefetch="intent" to={`/users/${user.username}/articles`}>
+								<Icon className="text-body-md" name="pencil-2">
+									Articles
+								</Icon>
+							</Link>
+						</DropdownMenuItem>
+					) : null}
+					{canModerate ? (
+						<DropdownMenuItem asChild>
+							<Link prefetch="intent" to="/admin/comments">
+								<Icon className="text-body-md" name="question-mark-circled">
+									Moderate comments
+								</Icon>
+							</Link>
+						</DropdownMenuItem>
+					) : null}
 					<Form action="/logout" method="POST" ref={formRef}>
 						<DropdownMenuItem asChild>
 							<button type="submit" className="w-full">

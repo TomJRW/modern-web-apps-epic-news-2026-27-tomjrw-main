@@ -23,6 +23,7 @@ model User {
   image       UserImage?
   password    Password?
   articles    Article[]
+  comments    Comment[]
   roles       Role[]
   sessions    Session[]
   connections Connection[]
@@ -41,11 +42,40 @@ model Article {
   ownerId   String
 
   images    ArticleImage[]
+  comments  Comment[]
 
   // non-unique foreign key
   @@index([ownerId])
   // This helps our order by in the user search a LOT
   @@index([ownerId, updatedAt])
+}
+
+// A comment a reader leaves on an Article. New comments start out
+// "PENDING" and only show up on the site once an admin approves them.
+model Comment {
+  id      String @id @default(cuid())
+  content String
+  // One of: PENDING | APPROVED | REJECTED
+  status  String @default("PENDING")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  articleId String
+
+  author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  authorId String
+
+  // When set, this comment is a reply to another comment. Used to build
+  // the "inbox" of replies a user has received.
+  parent   Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  parentId String?
+  replies  Comment[] @relation("CommentReplies")
+
+  @@index([articleId])
+  @@index([authorId])
+  @@index([parentId])
 }
 
 model ArticleImage {

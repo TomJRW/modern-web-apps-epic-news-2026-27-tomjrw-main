@@ -1,13 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { prisma } from '#app/utils/db.server.ts'
 import { MOCK_CODE_GITHUB } from '#app/utils/providers/constants'
-import {
-	cleanupDb,
-	createPassword,
-	createUser,
-	getArticleImages,
-	getUserImages,
-} from '#tests/db-utils.ts'
+import { cleanupDb, createPassword, createUser } from '#tests/db-utils.ts'
 import { insertGitHubUser } from '#tests/mocks/github.ts'
 
 async function seed() {
@@ -19,11 +13,77 @@ async function seed() {
 	await cleanupDb()
 	console.timeEnd('🧹 Database cleanup completed')
 
+	console.time('🔑 Created permissions and roles...')
+	// Every entity/action/access combination becomes its own Permission row,
+	// e.g. "create:comment:own" or "update:article:any". Roles are just a
+	// named bundle of these permissions. We always rebuild roles and
+	// permissions from scratch so re-running the seed can't leave stale or
+	// duplicate rows behind.
+	await prisma.role.deleteMany()
+	await prisma.permission.deleteMany()
+
+	const entities = ['user', 'article', 'comment']
+	const actions = ['create', 'read', 'update', 'delete']
+	const accesses = ['own', 'any'] as const
+
+	for (const entity of entities) {
+		for (const action of actions) {
+			for (const access of accesses) {
+				await prisma.permission.create({ data: { entity, action, access } })
+			}
+		}
+	}
+
+	const allPermissions = await prisma.permission.findMany()
+
+	// Admins can do anything.
+	await prisma.role.create({
+		data: {
+			name: 'admin',
+			permissions: { connect: allPermissions.map((p) => ({ id: p.id })) },
+		},
+	})
+
+	// Regular readers can manage their own account, read articles, and
+	// comment on them - but they can't create or publish articles, and
+	// they can't moderate other people's comments.
+	await prisma.role.create({
+		data: {
+			name: 'user',
+			permissions: {
+				connect: allPermissions
+					.filter(
+						(p) =>
+							(p.entity === 'user' && p.access === 'own') ||
+							(p.entity === 'article' && p.action === 'read') ||
+							(p.entity === 'comment' &&
+								(p.action === 'read' ||
+									((p.action === 'create' || p.action === 'delete') &&
+										p.access === 'own'))),
+					)
+					.map((p) => ({ id: p.id })),
+			},
+		},
+	})
+	console.timeEnd('🔑 Created permissions and roles...')
+
+	// Each reader gets a different Autobot character card as their avatar -
+	// real press images from Upper Deck's 40th Anniversary trading card set
+	// (news.tfw2005.com, November 2026), not AI-generated art.
+	const readerAvatars = [
+		{ objectKey: 'transformers/card-03.jpg' }, // Ironhide
+		{ objectKey: 'transformers/card-05.jpg' }, // Bumblebee
+		{ objectKey: 'transformers/card-06.jpg' }, // Arcee
+		{ objectKey: 'transformers/card-07.jpg' }, // Grimlock
+		{ objectKey: 'transformers/card-04.jpg' }, // Ratchet
+	]
+
 	const totalUsers = 5
 	console.time(`👤 Created ${totalUsers} users...`)
-	const articleImages = await getArticleImages()
-	const userImages = await getUserImages()
 
+	// These are regular readers - they can log in and comment on news
+	// articles, but (unlike the admin) they can't publish articles.
+	const readers: Array<{ id: string }> = []
 	for (let index = 0; index < totalUsers; index++) {
 		const userData = createUser()
 		const user = await prisma.user.create({
@@ -34,81 +94,47 @@ async function seed() {
 				roles: { connect: { name: 'user' } },
 			},
 		})
+		readers.push(user)
 
-		// Upload user profile image
-		const userImage = userImages[index % userImages.length]
-		if (userImage) {
+		const avatar = readerAvatars[index % readerAvatars.length]
+		if (avatar) {
 			await prisma.userImage.create({
-				data: {
-					userId: user.id,
-					objectKey: userImage.objectKey,
-				},
+				data: { userId: user.id, objectKey: avatar.objectKey },
 			})
-		}
-
-		// Create articles with images
-		const articlesCount = faker.number.int({ min: 1, max: 3 })
-		for (let articleIndex = 0; articleIndex < articlesCount; articleIndex++) {
-			const article = await prisma.article.create({
-				select: { id: true },
-				data: {
-					title: faker.lorem.sentence(),
-					content: faker.lorem.paragraphs(),
-					ownerId: user.id,
-				},
-			})
-
-			// Add images to article
-			const articleImageCount = faker.number.int({ min: 1, max: 3 })
-			for (let imageIndex = 0; imageIndex < articleImageCount; imageIndex++) {
-				const imgNumber = faker.number.int({ min: 0, max: 9 })
-				const articleImage = articleImages[imgNumber]
-				if (articleImage) {
-					await prisma.articleImage.create({
-						data: {
-							articleId: article.id,
-							altText: articleImage.altText,
-							objectKey: articleImage.objectKey,
-						},
-					})
-				}
-			}
 		}
 	}
 	console.timeEnd(`👤 Created ${totalUsers} users...`)
 
-	console.time(`🐨 Created admin user "kody"`)
+	console.time(`🤖 Created admin user "kody"`)
 
-	const kodyImages = {
-		kodyUser: { objectKey: 'user/kody.png' },
-		cuteKoala: {
-			altText: 'an adorable koala cartoon illustration',
-			objectKey: 'kody-articles/cute-koala.png',
-		},
-		koalaEating: {
-			altText: 'a cartoon illustration of a koala in a tree eating',
-			objectKey: 'kody-articles/koala-eating.png',
-		},
-		koalaCuddle: {
-			altText: 'a cartoon illustration of koalas cuddling',
-			objectKey: 'kody-articles/koala-cuddle.png',
-		},
-		mountain: {
-			altText: 'a beautiful mountain covered in snow',
-			objectKey: 'kody-articles/mountain.png',
-		},
-		koalaCoder: {
-			altText: 'a koala coding at the computer',
-			objectKey: 'kody-articles/koala-coder.png',
-		},
-		koalaMentor: {
+	// Real Transformers press/product photography (news.tfw2005.com,
+	// November 2026) rather than generated art - see docs/devlog.md.
+	const tfImages = {
+		editorAvatar: { objectKey: 'transformers/card-02.jpg' }, // Rodimus Prime
+		fleerCollage: {
 			altText:
-				'a koala in a friendly and helpful posture. The Koala is standing next to and teaching a woman who is coding on a computer and shows positive signs of learning and understanding what is being explained.',
-			objectKey: 'kody-articles/koala-mentor.png',
+				"a promotional collage for Fleer's The Transformers: The Movie 40th Anniversary trading card set, showing the pack box and several insert cards",
+			objectKey: 'transformers/card-01.jpg',
 		},
-		koalaSoccer: {
-			altText: 'a cute cartoon koala kicking a soccer ball on a soccer field ',
-			objectKey: 'kody-articles/koala-soccer.png',
+		bumblebeeCard: {
+			altText:
+				"a Fleer 'Autobots Spotlight' trading card of Bumblebee from The Transformers: The Movie 40th Anniversary set",
+			objectKey: 'transformers/card-05.jpg',
+		},
+		blokeesBox: {
+			altText:
+				'the front of the Transformers Blokees Yearly Edition 2027 box, showing a holographic Optimus Prime leading five other Autobots',
+			objectKey: 'transformers/blokees-1.jpg',
+		},
+		blokeesColourways: {
+			altText:
+				'a holographic sheet showing the six Blokees Yearly Edition 2027 colourway variants',
+			objectKey: 'transformers/blokees-2.jpg',
+		},
+		blokeesInstructions: {
+			altText:
+				'an open Blokees instruction booklet showing the build steps for the SG Optimus Prime figure',
+			objectKey: 'transformers/blokees-4.jpg',
 		},
 	}
 
@@ -132,97 +158,67 @@ async function seed() {
 	})
 
 	await prisma.userImage.create({
-		data: {
-			userId: kody.id,
-			objectKey: kodyImages.kodyUser.objectKey,
-		},
+		data: { userId: kody.id, objectKey: tfImages.editorAvatar.objectKey },
 	})
 
-	// Create Kody's articles
+	// Kody is Epic News' editor - every article is real November 2026
+	// Transformers news, sourced from tformers.com and news.tfw2005.com.
 	const kodyArticles = [
 		{
 			id: 'd27a197e',
-			title: 'Basic Koala Facts',
+			title: 'Fleer Unveils 40th Anniversary Transformers: The Movie Card Set',
 			content:
-				'Koalas are found in the eucalyptus forests of eastern Australia. They have grey fur with a cream-coloured chest, and strong, clawed feet, perfect for living in the branches of trees!',
-			images: [kodyImages.cuteKoala, kodyImages.koalaEating],
+				"Upper Deck's Fleer brand has revealed new images for its The Transformers: The Movie 40th Anniversary trading card set, marking four decades since the 1986 film hit theatres. Each hobby box ships with 15 packs of 6 cards, including an 'Autobots Spotlight' insert subset and hobby-exclusive memorabilia cards. The showcased lineup leans hard into movie-accurate art, with Optimus Prime, Hot Rod, Grimlock and Megatron all getting dedicated cards. No release date has been confirmed yet, but collectors are already combing through the preview images panel by panel.",
+			images: [tfImages.fleerCollage, tfImages.bumblebeeCard],
 		},
 		{
 			id: '414f0c09',
-			title: 'Koalas like to cuddle',
+			title: "Blokees' 2027 Yearly Edition Brings a Holographic Optimus Prime Squad",
 			content:
-				'Cuddly critters, koalas measure about 60cm to 85cm long, and weigh about 14kg.',
-			images: [kodyImages.koalaCuddle],
+				"Hasbro has revealed the Blokees Yearly Edition for 2027: a 282-piece, six-figure set (item 71197) built around clear-plastic repaints of the Optimus Prime mould from Galaxy Wave 8: One Shall Fall. The holographic box art shows the full colourway lineup, including a pink 'Flame' variant and a purple Decepticon-coded repaint alongside the classic red-and-blue Prime. It's a yearly tradition for the brick-built line, and this one leans further into display-piece territory than past editions.",
+			images: [tfImages.blokeesBox, tfImages.blokeesColourways],
 		},
 		{
 			id: '260366b1',
-			title: 'Not bears',
+			title: 'Transformers #38 and Decepticons Attack! Hit Shelves',
 			content:
-				"Although you may have heard people call them koala 'bears', these awesome animals aren't bears at all – they are in fact marsupials. A group of mammals, most marsupials have pouches where their newborns develop.",
+				"Skybound Entertainment released both Transformers #38 and Transformers Volume 6: Decepticons Attack! (collecting issues #31-36) on November 11th. The ongoing series continues to build out Skybound's take on the IDW-adjacent Transformers universe, and the new trade paperback is the fastest way to catch up before the next arc kicks off.",
 			images: [],
 		},
 		{
 			id: 'bb79cf45',
-			title: 'Snowboarding Adventure',
+			title: 'Watch The Transformers: The Movie Free This Thursday',
 			content:
-				"Today was an epic day on the slopes! Shredded fresh powder with my friends, caught some sick air, and even attempted a backflip. Can't wait for the next snowy adventure!",
-			images: [kodyImages.mountain],
+				"To mark the 40th anniversary, The Transformers: The Movie and the short film Optimus Prime: Awakening will stream free on YouTube on November 27th. If you've only ever seen it in clips and memes, this is the easiest way to finally watch Unicron devour a planet on the big (or small) screen, no subscription required.",
+			images: [],
 		},
 		{
 			id: '9f4308be',
-			title: 'Onewheel Tricks',
+			title: 'Transformers: Eternal War Goes Live, Written by Simon Furman',
 			content:
-				"Mastered a new trick on my Onewheel today called '180 Spin'. It's exhilarating to carve through the streets while pulling off these rad moves. Time to level up and learn more!",
+				"The mobile game Transformers: Eternal War has officially launched, with its story written by longtime Transformers comics writer Simon Furman. Early impressions point to a strategy-RPG structure layered over a genuinely plotted Cybertronian civil war campaign - a step up from the usual mobile tie-in formula.",
 			images: [],
 		},
 		{
 			id: '306021fb',
-			title: 'Coding Dilemma',
+			title: 'Opinion: The Autobots Spotlight Subset Is the Best Insert Since G1',
 			content:
-				"Stuck on a bug in my latest coding project. Need to figure out why my function isn't returning the expected output. Time to dig deep, debug, and conquer this challenge!",
-			images: [kodyImages.koalaCoder],
+				"I've been collecting Transformers cards since the original Topps stickers, and I'll say it plainly: Fleer's Autobots Spotlight subset is the best single-character insert the hobby has seen in years. The Bumblebee card alone - that close crop, that lighting - looks like a poster shrunk down to card size rather than a screenshot with a border slapped on. If the rest of the set holds this line, the hobby-exclusive memorabilia cards are going to be fought over.",
+			images: [tfImages.bumblebeeCard],
 		},
 		{
 			id: '16d4912a',
-			title: 'Coding Mentorship',
+			title: 'My Blokees Build Weekend',
 			content:
-				"Had a fantastic coding mentoring session today with Sarah. Helped her understand the concept of recursion, and she made great progress. It's incredibly fulfilling to help others improve their coding skills.",
-			images: [kodyImages.koalaMentor],
+				"Spent the whole weekend building the new Blokees Yearly Edition set, and I have thoughts.\n\nFirst: 282 pieces sounds like a lot until you're actually doing it. The instruction booklet breaks the build into clean stages - chest, crotch, legs, arms, head, armor, weapon - and I never once had to backtrack to fix a mistake, which is rarer than it should be for a set this size.\n\nSecond: the clear-plastic holographic finish is genuinely the star here. Under normal light it just looks like translucent red-and-blue Optimus Prime, but catch it at an angle and the whole figure shimmers rainbow. My desk lamp turned this into an unreasonably long photography session.\n\nThird, and this is the part I wasn't expecting: building all six colourways back to back (yes, I did all six, no I don't regret it) really drives home how much personality a recolour can add without changing a single piece of geometry. The purple Decepticon-coded one in particular reads as a completely different character purely through colour.\n\nAnyway, if you're on the fence about picking this set up - it's worth it just for the build experience, never mind the shelf display afterward. Cheers!",
+			images: [tfImages.blokeesInstructions],
 		},
 		{
 			id: '3199199e',
-			title: 'Koala Fun Facts',
+			title: 'Studio Series Nautica Packaging Leaks Early',
 			content:
-				"Did you know that koalas sleep for up to 20 hours a day? It's because their diet of eucalyptus leaves doesn't provide much energy. But when I'm awake, I enjoy munching on leaves, chilling in trees, and being the cuddliest koala around!",
+				"Official in-hand packaging images for the Studio Series IDW Nautica figure have surfaced ahead of her formal reveal. Nautica has been a fan-requested character for the IDW-based Studio Series line for a while now, so even an early, unofficial look at the box art is enough to get collectors talking.",
 			images: [],
-		},
-		{
-			id: '2030ffd3',
-			title: 'Skiing Adventure',
-			content:
-				'Spent the day hitting the slopes on my skis. The fresh powder made for some incredible runs and breathtaking views. Skiing down the mountain at top speed is an adrenaline rush like no other!',
-			images: [kodyImages.mountain],
-		},
-		{
-			id: 'f375a804',
-			title: 'Code Jam Success',
-			content:
-				'Participated in a coding competition today and secured the first place! The adrenaline, the challenging problems, and the satisfaction of finding optimal solutions—it was an amazing experience. Feeling proud and motivated to keep pushing my coding skills further!',
-			images: [kodyImages.koalaCoder],
-		},
-		{
-			id: '562c541b',
-			title: 'Koala Conservation Efforts',
-			content:
-				"Joined a local conservation group to protect koalas and their habitats. Together, we're planting more eucalyptus trees, raising awareness about their endangered status, and working towards a sustainable future for these adorable creatures. Every small step counts!",
-			images: [],
-		},
-		{
-			id: 'f67ca40b',
-			title: 'Game day',
-			content:
-				"Just got back from the most amazing game. I've been playing soccer for a long time, but I've not once scored a goal. Well, today all that changed! I finally scored my first ever goal.\n\nI'm in an indoor league, and my team's not the best, but we're pretty good and I have fun, that's all that really matters. Anyway, I found myself at the other end of the field with the ball. It was just me and the goalie. I normally just kick the ball and hope it goes in, but the ball was already rolling toward the goal. The goalie was about to get the ball, so I had to charge. I managed to get possession of the ball just before the goalie got it. I brought it around the goalie and had a perfect shot. I screamed so loud in excitement. After all these years playing, I finally scored a goal!\n\nI know it's not a lot for most folks, but it meant a lot to me. We did end up winning the game by one. It makes me feel great that I had a part to play in that.\n\nIn this team, I'm the captain. I'm constantly cheering my team on. Even after getting injured, I continued to come and watch from the side-lines. I enjoy yelling (encouragingly) at my team mates and helping them be the best they can. I'm definitely not the best player by a long stretch. But I really enjoy the game. It's a great way to get exercise and have good social interactions once a week.\n\nThat said, it can be hard to keep people coming and paying dues and stuff. If people don't show up it can be really hard to find subs. I have a list of people I can text, but sometimes I can't find anyone.\n\nBut yeah, today was awesome. I felt like more than just a player that gets in the way of the opposition, but an actual asset to the team. Really great feeling.\n\nAnyway, I'm rambling at this point and really this is just so we can have a article that's pretty long to test things out. I think it's long enough now... Cheers!",
-			images: [kodyImages.koalaSoccer],
 		},
 	]
 
@@ -248,7 +244,58 @@ async function seed() {
 		}
 	}
 
-	console.timeEnd(`🐨 Created admin user "kody"`)
+	console.timeEnd(`🤖 Created admin user "kody"`)
+
+	console.time('💬 Created some example comments...')
+	// A handful of comments in different moderation states, so the admin
+	// comment-moderation dashboard and reader inbox both have something to
+	// show straight after seeding.
+	const [firstArticleId, secondArticleId] = kodyArticles.map((a) => a.id)
+	const [readerOne, readerTwo, readerThree] = readers
+
+	if (firstArticleId && readerOne && readerTwo) {
+		const approvedComment = await prisma.comment.create({
+			select: { id: true },
+			data: {
+				articleId: firstArticleId,
+				authorId: readerOne.id,
+				status: 'APPROVED',
+				content: 'That Hot Rod card art is incredible, hope it ends up as a promo poster too.',
+			},
+		})
+
+		// Kody (the admin) replies - this shows up in readerOne's inbox.
+		await prisma.comment.create({
+			data: {
+				articleId: firstArticleId,
+				authorId: kody.id,
+				parentId: approvedComment.id,
+				status: 'APPROVED',
+				content: "Agreed - fingers crossed Fleer release high-res versions closer to launch 🤖",
+			},
+		})
+
+		await prisma.comment.create({
+			data: {
+				articleId: firstArticleId,
+				authorId: readerTwo.id,
+				status: 'PENDING',
+				content: 'Any word yet on a release date, or just "coming soon" for now?',
+			},
+		})
+	}
+
+	if (secondArticleId && readerThree) {
+		await prisma.comment.create({
+			data: {
+				articleId: secondArticleId,
+				authorId: readerThree.id,
+				status: 'REJECTED',
+				content: faker.lorem.sentence(),
+			},
+		})
+	}
+	console.timeEnd('💬 Created some example comments...')
 
 	console.timeEnd(`🌱 Database has been seeded`)
 }
