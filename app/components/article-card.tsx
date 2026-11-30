@@ -52,12 +52,12 @@ export function ArticleFeatureCard({ article }: { article: ArticleCardData }) {
 				<ArticleImageFallback className="absolute inset-0 size-full" />
 			)}
 			<div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
-			<div className="glass-strong relative m-3 flex flex-col gap-2 rounded-2xl p-4 backdrop-blur-xl">
+			<div className="glass-strong relative m-3 flex flex-col gap-2 rounded-2xl p-4 text-white backdrop-blur-xl">
 				<CategoryPill category={article.category} />
 				<h3 className="text-h5 line-clamp-3 font-bold group-hover:underline">
 					{article.title}
 				</h3>
-				<p className="text-body-xs text-muted-foreground">{byline}</p>
+				<p className="text-body-xs text-white/70">{byline}</p>
 			</div>
 		</Link>
 	)

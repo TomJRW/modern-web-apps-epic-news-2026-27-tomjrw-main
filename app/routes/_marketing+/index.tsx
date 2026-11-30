@@ -139,7 +139,10 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 	}, [loaderData])
 
 	useEffect(() => {
-		if (fetcher.data) {
+		// Unrelated fetchers elsewhere on the page (e.g. the footer's theme
+		// switch, which redirects back to "/") can cause this fetcher to settle
+		// with data that isn't this route's loader shape - guard before using it.
+		if (fetcher.data && Array.isArray(fetcher.data.articles)) {
 			setArticles((prev) => [...prev, ...fetcher.data!.articles])
 			setHasMore(fetcher.data.hasMore)
 		}
@@ -215,7 +218,7 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 							<div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
 						</div>
 
-						<div className="glass-strong absolute inset-x-4 bottom-4 flex max-w-xl flex-col gap-3 rounded-3xl p-6 backdrop-blur-2xl sm:inset-x-6 sm:bottom-6 md:p-8">
+						<div className="glass-strong absolute inset-x-4 bottom-4 flex max-w-xl flex-col gap-3 rounded-3xl p-6 text-white backdrop-blur-2xl sm:inset-x-6 sm:bottom-6 md:p-8">
 							<div className="flex flex-wrap items-center gap-2">
 								<span className="bg-primary/90 text-primary-foreground font-display text-body-2xs w-fit rounded-full px-3 py-1 font-bold tracking-wide uppercase">
 									Featured Story
@@ -229,10 +232,10 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 							<h2 className="text-h4 sm:text-h2 md:text-h1 font-bold group-hover:underline">
 								{headline.title}
 							</h2>
-							<p className="text-muted-foreground line-clamp-2 sm:line-clamp-3">
+							<p className="text-white/70 line-clamp-2 sm:line-clamp-3">
 								{headline.content}
 							</p>
-							<p className="text-body-xs text-muted-foreground flex items-center gap-2">
+							<p className="text-body-xs text-white/60 flex items-center gap-2">
 								By {headline.owner.name ?? headline.owner.username} ·{' '}
 								{formatDistanceToNow(new Date(headline.createdAt))} ago
 							</p>

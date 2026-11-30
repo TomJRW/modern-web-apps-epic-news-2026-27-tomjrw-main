@@ -144,7 +144,7 @@
     "contentType": "image/avif"
   },
   "./tests/fixtures/images/tests/fixtures/images/transformers/eternal-war-04-jpg-w-1280-h-720-fit-base.avif": {
-    "size": 111375,
+    "size": 109893,
     "contentType": "image/avif"
   },
   "./tests/fixtures/images/tests/fixtures/images/transformers/nautica-01-jpg-w-1280-h-720-fit-base.avif": {
@@ -389,6 +389,10 @@
   },
   "./tests/fixtures/images/tests/fixtures/images/transformers/eternal-war-06-jpg-w-1280-h-720-fit-base.avif": {
     "size": 78349,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/eternal-war-05-jpg-w-1280-h-720-fit-base.avif": {
+    "size": 95064,
     "contentType": "image/avif"
   }
 }

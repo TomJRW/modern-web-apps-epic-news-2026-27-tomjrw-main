@@ -25,7 +25,15 @@ export default function App() {
 
 	return (
 		<AuthenticityTokenProvider token={data?.csrfToken ?? ''}>
-			<Document nonce={nonce} honeyProps={data?.honeyProps}>
+			<Document
+				nonce={nonce}
+				honeyProps={data?.honeyProps}
+				theme={
+					data?.requestInfo.userPrefs.theme ??
+					data?.requestInfo.hints.theme ??
+					'dark'
+				}
+			>
 				<div className="flex min-h-screen flex-col justify-between">
 					<div className="sticky top-0 z-50">
 						<TrendingTicker articles={data?.trending ?? []} />
