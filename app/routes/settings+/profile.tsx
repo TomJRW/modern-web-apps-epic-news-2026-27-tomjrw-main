@@ -2,7 +2,6 @@ import { invariantResponse } from '@epic-web/invariant'
 import { type SEOHandle } from '@nasa-gcn/remix-seo'
 import { Link, Outlet, useMatches } from 'react-router'
 import { z } from 'zod'
-import { Spacer } from '#app/components/spacer.tsx'
 import { Icon } from '#app/components/ui/icon.tsx'
 import { requireUserId } from '#app/utils/auth.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
@@ -48,33 +47,31 @@ export default function EditUserProfile() {
 		.filter(Boolean)
 
 	return (
-		<div className="m-auto mt-16 mb-24 max-w-3xl">
-			<div className="container">
-				<ul className="flex gap-3">
-					<li>
-						<Link
-							className="text-muted-foreground"
-							to={`/users/${user.username}`}
-						>
-							Profile
-						</Link>
-					</li>
-					{breadcrumbs.map((breadcrumb, i, arr) => (
-						<li
-							key={i}
-							className={cn('flex items-center gap-3', {
-								'text-muted-foreground': i < arr.length - 1,
-							})}
-						>
-							<Icon name="arrow-right" size="sm">
-								{breadcrumb}
-							</Icon>
-						</li>
-					))}
-				</ul>
+		<div className="container m-auto mt-10 mb-24 max-w-3xl">
+			<div className="glass mb-6 flex w-fit items-center gap-2 rounded-full px-4 py-2 backdrop-blur-xl">
+				<Link
+					className="font-display text-body-2xs text-muted-foreground hover:text-energon font-bold tracking-wide uppercase transition-colors"
+					to={`/users/${user.username}`}
+				>
+					Profile
+				</Link>
+				{breadcrumbs.map((breadcrumb, i, arr) => (
+					<span
+						key={i}
+						className={cn(
+							'font-display text-body-2xs flex items-center gap-2 font-bold tracking-wide uppercase',
+							i < arr.length - 1
+								? 'text-muted-foreground'
+								: 'text-energon',
+						)}
+					>
+						<Icon name="arrow-right" size="sm">
+							{breadcrumb}
+						</Icon>
+					</span>
+				))}
 			</div>
-			<Spacer size="xs" />
-			<main className="bg-muted mx-auto px-6 py-8 md:container md:rounded-3xl">
+			<main className="glass rounded-3xl px-6 py-8 backdrop-blur-xl sm:px-10">
 				<Outlet />
 			</main>
 		</div>

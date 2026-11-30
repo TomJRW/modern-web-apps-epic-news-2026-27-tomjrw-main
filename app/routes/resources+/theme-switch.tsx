@@ -5,9 +5,10 @@ import { data, redirect, useFetcher, useFetchers } from 'react-router'
 import { AuthenticityTokenInput } from 'remix-utils/csrf/react'
 import { ServerOnly } from 'remix-utils/server-only'
 import { z } from 'zod'
-import { Icon } from '#app/components/ui/icon.tsx'
+import { Icon, type IconName } from '#app/components/ui/icon.tsx'
 import { useHints, useOptionalHints } from '#app/utils/client-hints.tsx'
 import { validateCSRF } from '#app/utils/csrf.server.ts'
+import { cn } from '#app/utils/misc.tsx'
 import {
 	useOptionalRequestInfo,
 	useRequestInfo,
@@ -43,38 +44,31 @@ export async function action({ request }: Route.ActionArgs) {
 
 export function ThemeSwitch({
 	userPreference,
+	id = 'theme-switch',
+	compact = false,
 }: {
 	userPreference?: Theme | null
+	/** Unique when more than one ThemeSwitch renders on the same page (e.g. footer + settings). */
+	id?: string
+	/** Icon-only, no text labels - for tight spaces like the footer. */
+	compact?: boolean
 }) {
 	const fetcher = useFetcher<typeof action>()
 	const requestInfo = useRequestInfo()
 
 	const [form] = useForm({
-		id: 'theme-switch',
+		id,
 		lastResult: fetcher.data?.result,
 	})
 
 	const optimisticMode = useOptimisticThemeMode()
 	const mode = optimisticMode ?? userPreference ?? 'system'
-	const nextMode =
-		mode === 'system' ? 'light' : mode === 'light' ? 'dark' : 'system'
-	const modeLabel = {
-		light: (
-			<Icon name="sun">
-				<span className="sr-only">Light</span>
-			</Icon>
-		),
-		dark: (
-			<Icon name="moon">
-				<span className="sr-only">Dark</span>
-			</Icon>
-		),
-		system: (
-			<Icon name="laptop">
-				<span className="sr-only">System</span>
-			</Icon>
-		),
-	}
+
+	const options: { value: Theme | 'system'; icon: IconName; label: string }[] = [
+		{ value: 'light', icon: 'sun', label: 'Light' },
+		{ value: 'dark', icon: 'moon', label: 'Dark' },
+		{ value: 'system', icon: 'laptop', label: 'System' },
+	]
 
 	return (
 		<fetcher.Form
@@ -88,14 +82,28 @@ export function ThemeSwitch({
 					<input type="hidden" name="redirectTo" value={requestInfo.path} />
 				)}
 			</ServerOnly>
-			<input type="hidden" name="theme" value={nextMode} />
-			<div className="flex gap-2">
-				<button
-					type="submit"
-					className="flex size-8 cursor-pointer items-center justify-center"
-				>
-					{modeLabel[mode]}
-				</button>
+			<div className="glass inline-flex gap-1 rounded-full p-1 backdrop-blur-xl">
+				{options.map((option) => (
+					<button
+						key={option.value}
+						type="submit"
+						name="theme"
+						value={option.value}
+						aria-pressed={mode === option.value}
+						aria-label={option.label}
+						title={option.label}
+						className={cn(
+							'font-display text-body-2xs flex items-center gap-1.5 rounded-full font-bold tracking-wide uppercase transition-colors',
+							compact ? 'size-7 justify-center' : 'px-3 py-1.5',
+							mode === option.value
+								? 'bg-glass-strong text-energon'
+								: 'text-muted-foreground hover:text-foreground',
+						)}
+					>
+						<Icon name={option.icon} size="sm" />
+						{compact ? null : option.label}
+					</button>
+				))}
 			</div>
 		</fetcher.Form>
 	)

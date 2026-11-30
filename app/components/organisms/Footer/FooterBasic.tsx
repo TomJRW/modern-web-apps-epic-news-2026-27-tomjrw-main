@@ -1,7 +1,10 @@
 import { Link } from 'react-router'
+import { ThemeSwitch } from '#app/routes/resources+/theme-switch.tsx'
+import { type Theme } from '#app/utils/theme.server.ts'
 
 export interface FooterProps {
 	companyName?: string
+	theme?: Theme | null
 	// Unused here, but shared with the other Footer variants in this folder.
 	altText?: string
 }
@@ -13,14 +16,16 @@ const links = [
 	{ to: '/tos', label: 'Terms' },
 ]
 
-const FooterBasic = ({ companyName = 'Epic News' }: FooterProps) => {
+const FooterBasic = ({
+	companyName = 'Transformers.Games',
+	theme,
+}: FooterProps) => {
 	return (
-		<footer className="border-border bg-background relative border-t">
-			<div className="from-primary via-energon to-primary absolute inset-x-0 top-0 h-px bg-gradient-to-r" />
-			<div className="container flex flex-col items-center justify-between gap-4 py-6 sm:flex-row">
+		<footer className="px-3 pt-6 pb-4 sm:px-4">
+			<div className="glass mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 rounded-3xl px-6 py-5 backdrop-blur-xl sm:flex-row">
 				<Link
 					to="/"
-					className="chamfer border-border/60 bg-muted/30 text-body-sm font-display border px-3 py-1 font-bold tracking-wide uppercase"
+					className="glass-strong text-body-sm font-display rounded-full px-3 py-1 font-bold tracking-wide uppercase"
 				>
 					{companyName}
 				</Link>
@@ -38,9 +43,12 @@ const FooterBasic = ({ companyName = 'Epic News' }: FooterProps) => {
 						</Link>
 					))}
 				</nav>
-				<p className="text-muted-foreground text-body-2xs">
-					&copy; {new Date().getFullYear()} {companyName}
-				</p>
+				<div className="flex items-center gap-4">
+					<ThemeSwitch id="theme-switch-footer" userPreference={theme} compact />
+					<p className="text-muted-foreground text-body-2xs whitespace-nowrap">
+						&copy; {new Date().getFullYear()} {companyName}
+					</p>
+				</div>
 			</div>
 		</footer>
 	)

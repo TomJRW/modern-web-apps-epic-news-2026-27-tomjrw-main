@@ -66,7 +66,7 @@ export default function AdminCommentsRoute({ loaderData }: Route.ComponentProps)
 			) : (
 				<ul className="flex flex-col gap-4">
 					{loaderData.comments.map((comment) => (
-						<li key={comment.id} className="bg-muted rounded-lg p-4">
+						<li key={comment.id} className="glass rounded-2xl p-4 backdrop-blur-xl">
 							<p className="text-body-xs text-muted-foreground mb-2">
 								<strong>{comment.author.name ?? comment.author.username}</strong>{' '}
 								on{' '}

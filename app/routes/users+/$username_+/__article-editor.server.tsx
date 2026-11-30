@@ -107,6 +107,7 @@ export async function action({ request }: ActionFunctionArgs) {
 		id: articleId,
 		title,
 		content,
+		category,
 		imageUpdates = [],
 		newImages = [],
 	} = submission.value
@@ -119,11 +120,13 @@ export async function action({ request }: ActionFunctionArgs) {
 			ownerId: userId,
 			title,
 			content,
+			category,
 			images: { create: newImages },
 		},
 		update: {
 			title,
 			content,
+			category,
 			images: {
 				deleteMany: { id: { notIn: imageUpdates.map((i) => i.id) } },
 				updateMany: imageUpdates.map((updates) => ({

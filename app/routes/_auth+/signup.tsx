@@ -75,7 +75,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 	const response = await sendEmail({
 		to: email,
-		subject: `Welcome to Epic News!`,
+		subject: `Welcome to Transformers.Games!`,
 		react: <SignupEmail onboardingUrl={verifyUrl.toString()} otp={otp} />,
 	})
 
@@ -104,7 +104,7 @@ export function SignupEmail({
 		<E.Html lang="en" dir="ltr">
 			<E.Container>
 				<h1>
-					<E.Text>Welcome to Epic News!</E.Text>
+					<E.Text>Welcome to Transformers.Games!</E.Text>
 				</h1>
 				<p>
 					<E.Text>
@@ -121,7 +121,7 @@ export function SignupEmail({
 }
 
 export const meta: Route.MetaFunction = () => {
-	return [{ title: 'Sign Up | Epic News' }]
+	return [{ title: 'Sign Up | Transformers.Games' }]
 }
 
 export default function SignupRoute({ actionData }: Route.ComponentProps) {
@@ -148,7 +148,7 @@ export default function SignupRoute({ actionData }: Route.ComponentProps) {
 					Please enter your email.
 				</p>
 			</div>
-			<div className="mx-auto mt-16 max-w-sm min-w-full sm:min-w-[368px]">
+			<div className="glass mx-auto mt-16 max-w-sm min-w-full rounded-3xl p-8 backdrop-blur-2xl sm:min-w-[368px]">
 				<Form method="POST" {...getFormProps(form)}>
 					<AuthenticityTokenInput />
 					<HoneypotInputs />

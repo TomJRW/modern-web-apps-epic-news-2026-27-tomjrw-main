@@ -18,7 +18,7 @@ export function TeamMemberCard({ member }: { member: TeamMember }) {
 	const displayName = member.name ?? member.username
 
 	return (
-		<div className="border-border bg-muted/30 hover:border-energon/50 hover:shadow-energon/20 flex h-full flex-col items-center gap-3 rounded-2xl border p-6 text-center backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+		<div className="glass hover:border-energon/50 hover:shadow-energon/20 flex h-full flex-col items-center gap-3 rounded-3xl p-6 text-center backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
 			<Link
 				to={`/users/${member.username}`}
 				className="group flex flex-col items-center gap-3"

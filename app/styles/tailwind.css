@@ -5,12 +5,24 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-	--radius: 0.5rem;
+	--radius: 1.25rem;
 	--font-display: 'Rajdhani', ui-sans-serif, system-ui, sans-serif;
+	--font-sans:
+		-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
+		ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+		sans-serif;
 
 	/* Energon glow - the TF theme's secondary accent, used for hover/focus
 	   highlights and "powered up" states, distinct from the primary brand blue. */
 	--energon: oklch(72% 0.15 195);
+	/* Third hue in the aurora backdrop - sci-fi depth without adding a new UI accent. */
+	--nebula: oklch(58% 0.19 300);
+
+	/* Frosted-glass surfaces (vibrancy): translucent fill + a slightly
+	   brighter translucent edge so panels read as "glass", not flat boxes. */
+	--glass: oklch(13.71% 0.036 258.53 / 0.04);
+	--glass-strong: oklch(13.71% 0.036 258.53 / 0.08);
+	--glass-border: oklch(13.71% 0.036 258.53 / 0.1);
 
 	--background: oklch(100% 0 0);
 	--foreground: oklch(13.71% 0.036 258.53);
@@ -47,6 +59,11 @@
 
 .dark {
 	--energon: oklch(78% 0.16 195);
+	--nebula: oklch(62% 0.2 300);
+
+	--glass: oklch(98.38% 0.0035 247.86 / 0.055);
+	--glass-strong: oklch(98.38% 0.0035 247.86 / 0.09);
+	--glass-border: oklch(98.38% 0.0035 247.86 / 0.12);
 
 	--background: oklch(13.71% 0.036 258.53);
 	--foreground: oklch(98.38% 0.0035 247.86);
@@ -108,7 +125,12 @@
 	--color-destructive-foreground: var(--destructive-foreground);
 	--color-foreground-destructive: var(--foreground-destructive);
 	--color-energon: var(--energon);
+	--color-nebula: var(--nebula);
+	--color-glass: var(--glass);
+	--color-glass-strong: var(--glass-strong);
+	--color-glass-border: var(--glass-border);
 	--font-display: var(--font-display);
+	--font-sans: var(--font-sans);
 }
 
 @theme {
@@ -268,6 +290,55 @@
 	);
 }
 
+/* Frosted-glass panel (vibrancy): translucent fill, a hairline edge one
+   shade brighter than the fill, and a soft ambient shadow for lift. Pair
+   with a `backdrop-blur-*` utility - omitted here so callers can choose the
+   blur radius (xl for cards, 2xl/3xl for floating chrome like the header). */
+@utility glass {
+	background-color: var(--glass);
+	border: 1px solid var(--glass-border);
+	box-shadow:
+		inset 0 1px 0 0 oklch(98.38% 0.0035 247.86 / 0.08),
+		0 8px 32px -8px oklch(0% 0 0 / 0.35);
+}
+
+@utility glass-strong {
+	background-color: var(--glass-strong);
+	border: 1px solid var(--glass-border);
+	box-shadow:
+		inset 0 1px 0 0 oklch(98.38% 0.0035 247.86 / 0.1),
+		0 8px 32px -8px oklch(0% 0 0 / 0.4);
+}
+
+/* Soft, blurred colour blobs fixed behind the page content - the "aurora"
+   backdrop that gives glass panels something to refract. Three hues from the
+   existing palette (primary, energon, nebula) so it reads as one cohesive
+   accent family rather than new colours. */
+@utility aurora-bg {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	opacity: 0.22;
+	filter: blur(70px);
+	background:
+		radial-gradient(
+			38% 34% at 12% 8%,
+			color-mix(in oklch, var(--primary) 35%, transparent) 0%,
+			transparent 100%
+		),
+		radial-gradient(
+			34% 30% at 88% 12%,
+			color-mix(in oklch, var(--energon) 28%, transparent) 0%,
+			transparent 100%
+		),
+		radial-gradient(
+			48% 36% at 50% 88%,
+			color-mix(in oklch, var(--nebula) 25%, transparent) 0%,
+			transparent 100%
+		);
+}
+
 @layer base {
 	*,
 	::after,
@@ -277,14 +348,8 @@
 		border-color: hsl(var(--border));
 	}
 
-	h1,
-	h2,
-	h3,
-	h4,
-	h5,
-	h6 {
-		font-family: var(--font-display);
-		letter-spacing: 0.01em;
+	body {
+		font-family: var(--font-sans);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

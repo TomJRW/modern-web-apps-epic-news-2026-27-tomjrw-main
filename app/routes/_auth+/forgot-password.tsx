@@ -73,7 +73,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 	const response = await sendEmail({
 		to: user.email,
-		subject: `Epic Articles Password Reset`,
+		subject: `Transformers.Games Password Reset`,
 		react: (
 			<ForgotPasswordEmail onboardingUrl={verifyUrl.toString()} otp={otp} />
 		),
@@ -100,7 +100,7 @@ function ForgotPasswordEmail({
 		<E.Html lang="en" dir="ltr">
 			<E.Container>
 				<h1>
-					<E.Text>Epic Articles Password Reset</E.Text>
+					<E.Text>Transformers.Games Password Reset</E.Text>
 				</h1>
 				<p>
 					<E.Text>
@@ -117,7 +117,7 @@ function ForgotPasswordEmail({
 }
 
 export const meta: Route.MetaFunction = () => {
-	return [{ title: 'Password Recovery for Epic Articles' }]
+	return [{ title: 'Password Recovery for Transformers.Games' }]
 }
 
 export default function ForgotPasswordRoute() {

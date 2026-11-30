@@ -79,7 +79,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export const meta: Route.MetaFunction = () => {
-	return [{ title: 'Reset Password | Epic News' }]
+	return [{ title: 'Reset Password | Transformers.Games' }]
 }
 
 export default function ResetPasswordPage({

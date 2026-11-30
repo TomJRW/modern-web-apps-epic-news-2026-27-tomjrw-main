@@ -42,6 +42,7 @@ export function ProviderConnectionForm({
 			) : null}
 			<StatusButton
 				type="submit"
+				variant="secondary"
 				className="w-full"
 				status={isPending ? 'pending' : 'idle'}
 			>

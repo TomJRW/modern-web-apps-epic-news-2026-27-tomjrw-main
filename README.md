@@ -1,6 +1,6 @@
 <div align="center">
 
-<h1><a href="https://www.epicweb.dev/epic-stack">📰 Epic News 📰</a></h1>
+<h1><a href="https://www.epicweb.dev/epic-stack">📰 Transformers.Games 📰</a></h1>
 
 A Transformers fan-news site — articles, comments, and moderation — built as a real, working learning project.
 
@@ -17,8 +17,9 @@ A Transformers fan-news site — articles, comments, and moderation — built as
 
 ## What is this?
 
-**Epic News** is a small newspaper-style website: readers browse articles, log
-in, leave comments, and admins publish stories and moderate the comment queue.
+**Transformers.Games** is a small newspaper-style website: readers browse
+articles across Toys, Media, and Games categories, log in, leave comments,
+and admins publish stories and moderate the comment queue.
 
 It's **not** a toy demo — it has real user accounts, a real database, image
 handling, and permissions, just like a production app would.
@@ -40,8 +41,27 @@ current, real-world React Router patterns rather than one-off tutorial code.
 
 ## Screenshots
 
-> 🚧 Coming soon — a few design tweaks are still in progress, so screenshots
-> will be added once the UI is finalised.
+**Homepage** — glassmorphism UI, floating nav, trending-across-categories feed.
+
+<table>
+<tr>
+<td width="60%"><img src="readme/screenshots/homepage-desktop.png" alt="Homepage on desktop"></td>
+<td width="20%"><img src="readme/screenshots/homepage-tablet.png" alt="Homepage on tablet"></td>
+<td width="20%"><img src="readme/screenshots/homepage-mobile.png" alt="Homepage on mobile"></td>
+</tr>
+<tr>
+<td align="center">Desktop</td>
+<td align="center">Tablet</td>
+<td align="center">Mobile</td>
+</tr>
+</table>
+
+**About page** — team cards and a short site manifesto.
+
+<img src="readme/screenshots/about-desktop.png" alt="About page on desktop" width="70%">
+
+More pages (category feeds, login, settings, article view, admin moderation)
+follow the same dark glass/aurora design language — see `docs/design.md`.
 
 ## How it works
 

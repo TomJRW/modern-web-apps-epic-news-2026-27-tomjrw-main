@@ -2,17 +2,23 @@ import { formatDistanceToNow } from 'date-fns'
 import { Img } from 'openimg/react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useFetcher } from 'react-router'
+import { ArticleFeatureCard, ArticleGridCard } from '#app/components/article-card.tsx'
 import { ArticleImageFallback } from '#app/components/article-image-fallback.tsx'
 import { Button } from '#app/components/ui/button.tsx'
 import { Icon, type IconName } from '#app/components/ui/icon.tsx'
+import { CATEGORIES, getCategory } from '#app/utils/categories.ts'
 import { prisma } from '#app/utils/db.server.ts'
 import { getArticleImgSrc } from '#app/utils/misc.tsx'
 import { userHasPermission, useOptionalUser } from '#app/utils/user.ts'
 import { type Route } from './+types/index.ts'
 
 export const meta: Route.MetaFunction = () => [
-	{ title: 'Epic News' },
-	{ name: 'description', content: 'The latest news, written by our team.' },
+	{ title: 'Transformers.Games - Trending across Toys, Media & Games' },
+	{
+		name: 'description',
+		content:
+			'The best Transformers stories right now, pulled from every category - toys, media, and games.',
+	},
 ]
 
 const PAGE_SIZE = 9
@@ -40,6 +46,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 			title: true,
 			content: true,
 			createdAt: true,
+			category: true,
 			owner: { select: { username: true, name: true } },
 			images: { take: 1, select: { altText: true, objectKey: true } },
 		},
@@ -62,7 +69,7 @@ function HomeCta() {
 	let secondary: { to: string; label: string; icon: IconName }
 
 	if (!user) {
-		heading = 'Join the Epic News community'
+		heading = 'Join the Transformers.Games community'
 		body =
 			'Create a free account to comment, save stories, and get Cybertron news first.'
 		primary = { to: '/signup', label: 'Create an account', icon: 'plus' }
@@ -96,7 +103,7 @@ function HomeCta() {
 	}
 
 	return (
-		<div className="border-border bg-muted/30 mb-10 flex flex-col items-start justify-between gap-5 rounded-2xl border px-6 py-5 shadow-lg shadow-black/10 backdrop-blur-md sm:flex-row sm:items-center">
+		<div className="glass mb-10 flex flex-col items-start justify-between gap-5 rounded-3xl px-6 py-5 backdrop-blur-xl sm:flex-row sm:items-center">
 			<div>
 				<h2 className="text-body-lg font-bold">{heading}</h2>
 				<p className="text-muted-foreground text-body-sm mt-1">{body}</p>
@@ -161,7 +168,7 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 	return (
 		<main className="container py-10">
 			{search ? (
-				<div className="bg-muted border-border mb-8 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3">
+				<div className="glass mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 backdrop-blur-xl">
 					<p className="text-body-xs flex items-center gap-2">
 						<Icon name="magnifying-glass" className="text-muted-foreground" />
 						<span>
@@ -182,14 +189,14 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 				<>
 					<Link
 						to={`/users/${headline.owner.username}/articles/${headline.id}`}
-						className="group border-border hover:border-energon/50 relative mb-10 grid overflow-hidden rounded-2xl border shadow-xl shadow-black/20 transition-all duration-300 hover:shadow-2xl md:grid-cols-[1.3fr_1fr]"
+						className="group border-border/40 hover:border-energon/50 relative mb-10 block overflow-hidden rounded-3xl border shadow-2xl shadow-black/30 transition-all duration-300"
 					>
-						<div className="relative h-[280px] overflow-hidden md:h-[480px] md:[clip-path:polygon(0_0,100%_0,calc(100%-64px)_100%,0_100%)]">
+						<div className="relative h-[420px] overflow-hidden sm:h-[480px] md:h-[560px]">
 							{headline.images[0] ? (
 								<Img
 									src={getArticleImgSrc(headline.images[0].objectKey)}
 									alt={headline.images[0].altText ?? ''}
-									className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
+									className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105"
 									width={1600}
 									height={900}
 								/>
@@ -198,40 +205,38 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 							)}
 							<div
 								aria-hidden
-								className="pointer-events-none absolute inset-0 opacity-30"
+								className="pointer-events-none absolute inset-0 opacity-20"
 								style={{
 									backgroundImage:
 										'linear-gradient(to right, rgba(255,255,255,0.25) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.25) 1px, transparent 1px)',
 									backgroundSize: '44px 44px',
 								}}
 							/>
-							<div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent md:bg-gradient-to-r md:from-transparent md:to-black/20" />
+							<div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
 						</div>
 
-						<div className="bg-background/95 relative isolate flex flex-col justify-center gap-4 p-6 md:-ml-16 md:p-10 md:pl-20 md:[clip-path:polygon(64px_0,100%_0,100%_100%,0_100%)]">
-							<div
-								aria-hidden
-								className="pointer-events-none absolute inset-0 -z-10 opacity-50"
-								style={{
-									backgroundImage:
-										'linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)',
-									backgroundSize: '32px 32px',
-								}}
-							/>
-							<span className="chamfer bg-primary text-primary-foreground font-display text-body-2xs w-fit px-3 py-1 font-bold tracking-wide uppercase">
-								Featured Story
-							</span>
-							<h2 className="text-h3 md:text-h1 group-hover:underline">
+						<div className="glass-strong absolute inset-x-4 bottom-4 flex max-w-xl flex-col gap-3 rounded-3xl p-6 backdrop-blur-2xl sm:inset-x-6 sm:bottom-6 md:p-8">
+							<div className="flex flex-wrap items-center gap-2">
+								<span className="bg-primary/90 text-primary-foreground font-display text-body-2xs w-fit rounded-full px-3 py-1 font-bold tracking-wide uppercase">
+									Featured Story
+								</span>
+								{getCategory(headline.category) ? (
+									<span className="glass-strong text-energon font-display text-body-2xs w-fit rounded-full px-3 py-1 font-bold tracking-wide uppercase">
+										{getCategory(headline.category)?.label}
+									</span>
+								) : null}
+							</div>
+							<h2 className="text-h4 sm:text-h2 md:text-h1 font-bold group-hover:underline">
 								{headline.title}
 							</h2>
-							<p className="text-muted-foreground line-clamp-2 md:line-clamp-3">
+							<p className="text-muted-foreground line-clamp-2 sm:line-clamp-3">
 								{headline.content}
 							</p>
 							<p className="text-body-xs text-muted-foreground flex items-center gap-2">
 								By {headline.owner.name ?? headline.owner.username} ·{' '}
 								{formatDistanceToNow(new Date(headline.createdAt))} ago
 							</p>
-							<span className="text-energon font-display mt-2 flex w-fit items-center gap-2 text-sm font-bold tracking-wide uppercase">
+							<span className="text-energon font-display mt-1 flex w-fit items-center gap-2 text-sm font-bold tracking-wide uppercase">
 								Read the story
 								<Icon
 									name="arrow-right"
@@ -263,15 +268,28 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 				</div>
 			) : null}
 
+			{!search && rest.length > 0 ? (
+				<div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+					<h2 className="text-h6 text-muted-foreground font-display tracking-wide uppercase">
+						Trending across every category
+					</h2>
+					<div className="flex flex-wrap gap-2">
+						{CATEGORIES.map((category) => (
+							<Link
+								key={category.slug}
+								to={`/${category.slug}`}
+								className="glass hover:border-energon/50 font-display text-body-2xs rounded-full px-3 py-1 font-bold tracking-wide uppercase backdrop-blur-xl transition-colors"
+							>
+								{category.label}
+							</Link>
+						))}
+					</div>
+				</div>
+			) : null}
+
 			<ul className="grid gap-6 sm:grid-cols-2 lg:auto-rows-[240px] lg:grid-cols-5">
 				{rest.map((article, i) => {
 					const isFeature = i % 7 === 0
-					const byline = (
-						<>
-							By {article.owner.name ?? article.owner.username} ·{' '}
-							{formatDistanceToNow(new Date(article.createdAt))} ago
-						</>
-					)
 
 					if (isFeature) {
 						return (
@@ -279,62 +297,14 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 								key={article.id}
 								className="sm:col-span-2 lg:col-span-2 lg:row-span-2"
 							>
-								<Link
-									to={`/users/${article.owner.username}/articles/${article.id}`}
-									className="group border-border/0 hover:border-energon/50 hover:shadow-energon/30 relative flex h-full min-h-[260px] items-end overflow-hidden rounded-2xl border transition-all duration-300 hover:shadow-xl"
-								>
-									{article.images[0] ? (
-										<Img
-											src={getArticleImgSrc(article.images[0].objectKey)}
-											alt={article.images[0].altText ?? ''}
-											className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
-											width={960}
-											height={960}
-										/>
-									) : (
-										<ArticleImageFallback className="absolute inset-0 size-full" />
-									)}
-									<div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-									<div className="relative flex flex-col gap-2 p-5 text-white">
-										<h3 className="text-h5 line-clamp-3 font-bold group-hover:underline">
-											{article.title}
-										</h3>
-										<p className="text-body-xs text-white/70">{byline}</p>
-									</div>
-								</Link>
+								<ArticleFeatureCard article={article} />
 							</li>
 						)
 					}
 
 					return (
 						<li key={article.id} className="lg:col-span-1">
-							<Link
-								to={`/users/${article.owner.username}/articles/${article.id}`}
-								className="group bg-muted/40 border-border/60 hover:border-energon/50 hover:shadow-energon/20 flex h-full flex-col overflow-hidden rounded-2xl border backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg"
-							>
-								{article.images[0] ? (
-									<Img
-										src={getArticleImgSrc(article.images[0].objectKey)}
-										alt={article.images[0].altText ?? ''}
-										className="aspect-video w-full flex-1 object-cover transition-transform duration-300 group-hover:scale-105 lg:aspect-auto"
-										width={480}
-										height={320}
-									/>
-								) : (
-									<ArticleImageFallback
-										className="aspect-video w-full flex-1 lg:aspect-auto"
-										pulse={false}
-									/>
-								)}
-								<div className="flex flex-col gap-1 p-3">
-									<h3 className="text-body-sm line-clamp-2 min-h-[2.5rem] font-bold group-hover:underline">
-										{article.title}
-									</h3>
-									<p className="text-body-2xs text-muted-foreground">
-										{byline}
-									</p>
-								</div>
-							</Link>
+							<ArticleGridCard article={article} />
 						</li>
 					)
 				})}

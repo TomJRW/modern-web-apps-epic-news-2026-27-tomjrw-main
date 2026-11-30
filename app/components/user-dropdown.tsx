@@ -66,6 +66,13 @@ export function UserDropdown() {
 							</Icon>
 						</Link>
 					</DropdownMenuItem>
+					<DropdownMenuItem asChild>
+						<Link prefetch="intent" to="/settings/profile">
+							<Icon className="text-body-md" name="mixer-horizontal">
+								Settings
+							</Icon>
+						</Link>
+					</DropdownMenuItem>
 					{canPublish ? (
 						<DropdownMenuItem asChild>
 							<Link prefetch="intent" to={`/users/${user.username}/articles`}>

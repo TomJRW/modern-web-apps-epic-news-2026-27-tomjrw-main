@@ -198,6 +198,26 @@ async function seed() {
 				"a starfield teaser graphic reading 'The Countdown Begins', promoting the free YouTube stream of The Transformers: The Movie",
 			objectKey: 'transformers/movie-stream.jpg',
 		},
+		ironhideCard: {
+			altText:
+				"a Fleer 'Autobots Spotlight' trading card of Ironhide from The Transformers: The Movie 40th Anniversary set",
+			objectKey: 'transformers/card-03.jpg',
+		},
+		grimlockCard: {
+			altText:
+				"a Fleer 'Autobots Spotlight' trading card of Grimlock from The Transformers: The Movie 40th Anniversary set",
+			objectKey: 'transformers/card-07.jpg',
+		},
+		eternalWarArena: {
+			altText:
+				"key art for the mobile game Transformers: Eternal War, showing Optimus Prime and Megatron facing off under the tagline 'Stand As One! Defeat The Chaos Legion'",
+			objectKey: 'transformers/eternal-war-05.jpg',
+		},
+		eternalWarBoss: {
+			altText:
+				'key art for the mobile game Transformers: Eternal War, showing the hulking Chaos Legion raid boss looming over a ruined city',
+			objectKey: 'transformers/eternal-war-06.jpg',
+		},
 	}
 
 	const githubUser = await insertGitHubUser(MOCK_CODE_GITHUB)
@@ -228,11 +248,12 @@ async function seed() {
 		data: { userId: kody.id, objectKey: tfImages.editorAvatar.objectKey },
 	})
 
-	// Kody is Epic News' editor - every article is real November 2026
+	// Kody is Transformers.Games' editor - every article is real November 2026
 	// Transformers news, sourced from tformers.com and news.tfw2005.com.
 	const kodyArticles = [
 		{
 			id: 'd27a197e',
+			category: 'media',
 			title: 'Fleer Unveils 40th Anniversary Transformers: The Movie Card Set',
 			content:
 				"Upper Deck's Fleer brand has revealed new images for its The Transformers: The Movie 40th Anniversary trading card set, marking four decades since the 1986 film hit theatres. Each hobby box ships with 15 packs of 6 cards, including an 'Autobots Spotlight' insert subset and hobby-exclusive memorabilia cards. The showcased lineup leans hard into movie-accurate art, with Optimus Prime, Hot Rod, Grimlock and Megatron all getting dedicated cards. No release date has been confirmed yet, but collectors are already combing through the preview images panel by panel.",
@@ -240,6 +261,7 @@ async function seed() {
 		},
 		{
 			id: '414f0c09',
+			category: 'toys',
 			title: "Blokees' 2027 Yearly Edition Brings a Holographic Optimus Prime Squad",
 			content:
 				"Hasbro has revealed the Blokees Yearly Edition for 2027: a 282-piece, six-figure set (item 71197) built around clear-plastic repaints of the Optimus Prime mould from Galaxy Wave 8: One Shall Fall. The holographic box art shows the full colourway lineup, including a pink 'Flame' variant and a purple Decepticon-coded repaint alongside the classic red-and-blue Prime. It's a yearly tradition for the brick-built line, and this one leans further into display-piece territory than past editions.",
@@ -247,6 +269,7 @@ async function seed() {
 		},
 		{
 			id: '260366b1',
+			category: 'media',
 			title: 'Transformers #38 and Decepticons Attack! Hit Shelves',
 			content:
 				"Skybound Entertainment released both Transformers #38 and Transformers Volume 6: Decepticons Attack! (collecting issues #31-36) on November 11th. The ongoing series continues to build out Skybound's take on the IDW-adjacent Transformers universe, and the new trade paperback is the fastest way to catch up before the next arc kicks off.",
@@ -254,6 +277,7 @@ async function seed() {
 		},
 		{
 			id: 'bb79cf45',
+			category: 'media',
 			title: 'Watch The Transformers: The Movie Free This Thursday',
 			content:
 				"To mark the 40th anniversary, The Transformers: The Movie and the short film Optimus Prime: Awakening will stream free on YouTube on November 27th. If you've only ever seen it in clips and memes, this is the easiest way to finally watch Unicron devour a planet on the big (or small) screen, no subscription required.",
@@ -261,6 +285,7 @@ async function seed() {
 		},
 		{
 			id: '9f4308be',
+			category: 'games',
 			title: 'Transformers: Eternal War Goes Live, Written by Simon Furman',
 			content:
 				"The mobile game Transformers: Eternal War has officially launched, with its story written by longtime Transformers comics writer Simon Furman. Early impressions point to a strategy-RPG structure layered over a genuinely plotted Cybertronian civil war campaign - a step up from the usual mobile tie-in formula.",
@@ -268,6 +293,7 @@ async function seed() {
 		},
 		{
 			id: '306021fb',
+			category: 'media',
 			title: 'Opinion: The Autobots Spotlight Subset Is the Best Insert Since G1',
 			content:
 				"I've been collecting Transformers cards since the original Topps stickers, and I'll say it plainly: Fleer's Autobots Spotlight subset is the best single-character insert the hobby has seen in years. The Bumblebee card alone - that close crop, that lighting - looks like a poster shrunk down to card size rather than a screenshot with a border slapped on. If the rest of the set holds this line, the hobby-exclusive memorabilia cards are going to be fought over.",
@@ -275,6 +301,7 @@ async function seed() {
 		},
 		{
 			id: '16d4912a',
+			category: 'toys',
 			title: 'My Blokees Build Weekend',
 			content:
 				"Spent the whole weekend building the new Blokees Yearly Edition set, and I have thoughts.\n\nFirst: 282 pieces sounds like a lot until you're actually doing it. The instruction booklet breaks the build into clean stages - chest, crotch, legs, arms, head, armor, weapon - and I never once had to backtrack to fix a mistake, which is rarer than it should be for a set this size.\n\nSecond: the clear-plastic holographic finish is genuinely the star here. Under normal light it just looks like translucent red-and-blue Optimus Prime, but catch it at an angle and the whole figure shimmers rainbow. My desk lamp turned this into an unreasonably long photography session.\n\nThird, and this is the part I wasn't expecting: building all six colourways back to back (yes, I did all six, no I don't regret it) really drives home how much personality a recolour can add without changing a single piece of geometry. The purple Decepticon-coded one in particular reads as a completely different character purely through colour.\n\nAnyway, if you're on the fence about picking this set up - it's worth it just for the build experience, never mind the shelf display afterward. Cheers!",
@@ -282,10 +309,43 @@ async function seed() {
 		},
 		{
 			id: '3199199e',
+			category: 'toys',
 			title: 'Studio Series Nautica Packaging Leaks Early',
 			content:
 				"Official in-hand packaging images for the Studio Series IDW Nautica figure have surfaced ahead of her formal reveal. Nautica has been a fan-requested character for the IDW-based Studio Series line for a while now, so even an early, unofficial look at the box art is enough to get collectors talking.",
 			images: [tfImages.nautica],
+		},
+		{
+			id: 'c4a91f02',
+			category: 'media',
+			title: 'Fleer Adds Ironhide to the Autobots Spotlight Lineup',
+			content:
+				"Upper Deck's Fleer brand has revealed the next card in its Autobots Spotlight subset: a close-up portrait of Ironhide, rendered in the same movie-accurate animation style as the Bumblebee card that kicked the line off. No word yet on how many characters the full subset will cover, but the drip-feed reveal strategy is clearly working - collectors are refreshing the Fleer socials daily.",
+			images: [tfImages.ironhideCard],
+		},
+		{
+			id: 'd5ba2e13',
+			category: 'media',
+			title: "Grimlock Joins Fleer's Autobots Spotlight Subset",
+			content:
+				"The Autobots Spotlight subset keeps growing: Grimlock is the latest character to get the close-up treatment, snarling straight off the card in full Dinobot glory. Between Bumblebee, Ironhide, and now Grimlock, the subset is shaping up to be a genuine who's who of the original cast rather than a token handful of fan favourites.",
+			images: [tfImages.grimlockCard],
+		},
+		{
+			id: 'e6cb3f24',
+			category: 'games',
+			title: 'Transformers: Eternal War Adds Optimus vs. Megatron PvP Arena',
+			content:
+				"Transformers: Eternal War's first major content update has gone live, adding a head-to-head PvP Arena mode built around the game's marquee rivalry. Players queue up as either faction and battle for seasonal rewards, with Simon Furman reportedly contributing new arena-specific dialogue so the mode doesn't feel bolted on. Early leaderboards are already brutal.",
+			images: [tfImages.eternalWarArena],
+		},
+		{
+			id: 'f7dc4a35',
+			category: 'games',
+			title: 'Transformers: Eternal War Reveals Chaos Legion Raid Boss',
+			content:
+				"The next Eternal War update isn't just new missions - it's a full raid encounter against the Chaos Legion's hulking enforcer, a corrupted colossus built from salvaged Decepticon parts. Wanda Cinemas Games is pitching it as the toughest co-op fight in the game so far, requiring a full squad to even scratch its shields. The key art alone has the Discord strategy threads lighting up.",
+			images: [tfImages.eternalWarBoss],
 		},
 	]
 
@@ -296,6 +356,7 @@ async function seed() {
 				id: articleData.id,
 				title: articleData.title,
 				content: articleData.content,
+				category: articleData.category,
 				ownerId: kody.id,
 			},
 		})

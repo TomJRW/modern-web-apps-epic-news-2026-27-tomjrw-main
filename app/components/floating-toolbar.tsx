@@ -1,2 +1,2 @@
 export const floatingToolbarClassName =
-	'absolute bottom-3 inset-x-3 flex items-center gap-2 rounded-lg bg-muted/80 p-4 pl-5 shadow-xl shadow-accent backdrop-blur-xs md:gap-4 md:pl-7 justify-end'
+	'glass-strong sticky bottom-4 inset-x-3 mx-6 flex items-center justify-end gap-2 rounded-2xl p-4 pl-5 backdrop-blur-xl sm:mx-10 md:gap-4 md:pl-7'

@@ -13,7 +13,7 @@ import { AuthenticityTokenInput } from 'remix-utils/csrf/react'
 import { z } from 'zod'
 import { ErrorList, Field, TextareaField } from '#app/components/forms.tsx'
 import { Button } from '#app/components/ui/button.tsx'
-import { Icon } from '#app/components/ui/icon.tsx'
+import { Icon, type IconName } from '#app/components/ui/icon.tsx'
 import { StatusButton } from '#app/components/ui/status-button.tsx'
 import { ThemeSwitch } from '#app/routes/resources+/theme-switch.tsx'
 import { requireUserId, sessionKey } from '#app/utils/auth.server.ts'
@@ -139,16 +139,49 @@ export async function action({ request }: Route.ActionArgs) {
 	}
 }
 
+function SettingsRow({
+	icon,
+	children,
+	to,
+	action,
+}: {
+	icon: IconName
+	children: React.ReactNode
+	to?: string
+	action?: React.ReactNode
+}) {
+	const content = (
+		<>
+			<span className="bg-glass-strong text-energon flex size-9 shrink-0 items-center justify-center rounded-full">
+				<Icon name={icon} size="sm" />
+			</span>
+			<span className="text-body-sm flex-1 font-semibold">{children}</span>
+			{action ?? (to ? <Icon name="arrow-right" size="sm" className="text-muted-foreground" /> : null)}
+		</>
+	)
+	const rowClassName =
+		'glass flex items-center gap-3 rounded-2xl px-4 py-3 backdrop-blur-xl transition-colors hover:border-energon/40'
+
+	if (to) {
+		return (
+			<Link to={to} className={rowClassName}>
+				{content}
+			</Link>
+		)
+	}
+	return <div className={rowClassName}>{content}</div>
+}
+
 export default function EditUserProfile({ loaderData }: Route.ComponentProps) {
 	const requestInfo = useRequestInfo()
 	return (
 		<div className="flex flex-col gap-12">
 			<div className="flex justify-center">
-				<div className="relative size-52">
+				<div className="relative size-40 sm:size-52">
 					<Img
 						src={getUserImgSrc(loaderData.user.image?.objectKey)}
 						alt={loaderData.user.name ?? loaderData.user.username}
-						className="h-full w-full rounded-full object-cover"
+						className="border-glass-border h-full w-full rounded-full border object-cover"
 						width={832}
 						height={832}
 						isAboveFold
@@ -156,7 +189,7 @@ export default function EditUserProfile({ loaderData }: Route.ComponentProps) {
 					<Button
 						asChild
 						variant="outline"
-						className="absolute top-3 -right-3 flex size-10 items-center justify-center rounded-full p-0"
+						className="absolute top-2 -right-2 flex size-10 items-center justify-center rounded-full p-0"
 					>
 						<Link
 							preventScrollReset
@@ -169,59 +202,72 @@ export default function EditUserProfile({ loaderData }: Route.ComponentProps) {
 					</Button>
 				</div>
 			</div>
-			<UpdateProfile loaderData={loaderData} />
 
-			<div className="border-foreground col-span-6 my-6 h-1 border-b-[1.5px]" />
-			<div className="col-span-full flex flex-col gap-6">
-				<div className="flex items-center justify-between">
-					<Icon name="laptop">Appearance</Icon>
+			<section>
+				<h2 className="font-display text-body-xs text-muted-foreground mb-4 font-bold tracking-wide uppercase">
+					Profile
+				</h2>
+				<UpdateProfile loaderData={loaderData} />
+			</section>
+
+			<section>
+				<div className="mb-4 flex items-center justify-between">
+					<h2 className="font-display text-body-xs text-muted-foreground font-bold tracking-wide uppercase">
+						Appearance
+					</h2>
 					<ThemeSwitch userPreference={requestInfo.userPrefs.theme} />
 				</div>
-				<div>
-					<Link to="change-email">
-						<Icon name="envelope-closed">
-							Change email from {loaderData.user.email}
-						</Icon>
-					</Link>
-				</div>
-				<div>
-					<Link to="two-factor">
-						{loaderData.isTwoFactorEnabled ? (
-							<Icon name="lock-closed">2FA is enabled</Icon>
-						) : (
-							<Icon name="lock-open-1">Enable 2FA</Icon>
-						)}
-					</Link>
-				</div>
-				<div>
-					<Link to={loaderData.hasPassword ? 'password' : 'password/create'}>
-						<Icon name="dots-horizontal">
-							{loaderData.hasPassword ? 'Change Password' : 'Create a Password'}
-						</Icon>
-					</Link>
-				</div>
-				<div>
-					<Link to="connections">
-						<Icon name="link-2">Manage connections</Icon>
-					</Link>
-				</div>
-				<div>
-					<Link to="passkeys">
-						<Icon name="passkey">Manage passkeys</Icon>
-					</Link>
-				</div>
-				<div>
-					<Link
-						reloadDocument
-						download="my-epic-news-data.json"
-						to="/resources/download-user-data"
-					>
-						<Icon name="download">Download your data</Icon>
-					</Link>
-				</div>
-				<SignOutOfSessions loaderData={loaderData} />
+			</section>
+
+			<section className="flex flex-col gap-3">
+				<h2 className="font-display text-body-xs text-muted-foreground font-bold tracking-wide uppercase">
+					Account &amp; security
+				</h2>
+				<SettingsRow icon="envelope-closed" to="change-email">
+					Change email from {loaderData.user.email}
+				</SettingsRow>
+				<SettingsRow icon={loaderData.isTwoFactorEnabled ? 'lock-closed' : 'lock-open-1'} to="two-factor">
+					{loaderData.isTwoFactorEnabled ? '2FA is enabled' : 'Enable 2FA'}
+				</SettingsRow>
+				<SettingsRow icon="dots-horizontal" to={loaderData.hasPassword ? 'password' : 'password/create'}>
+					{loaderData.hasPassword ? 'Change password' : 'Create a password'}
+				</SettingsRow>
+				<SettingsRow icon="link-2" to="connections">
+					Manage connections
+				</SettingsRow>
+				<SettingsRow icon="passkey" to="passkeys">
+					Manage passkeys
+				</SettingsRow>
+			</section>
+
+			<section className="flex flex-col gap-3">
+				<h2 className="font-display text-body-xs text-muted-foreground font-bold tracking-wide uppercase">
+					Data
+				</h2>
+				<Link
+					reloadDocument
+					download="my-epic-news-data.json"
+					to="/resources/download-user-data"
+					className="glass hover:border-energon/40 flex items-center gap-3 rounded-2xl px-4 py-3 backdrop-blur-xl transition-colors"
+				>
+					<span className="bg-glass-strong text-energon flex size-9 shrink-0 items-center justify-center rounded-full">
+						<Icon name="download" size="sm" />
+					</span>
+					<span className="text-body-sm flex-1 font-semibold">
+						Download your data
+					</span>
+				</Link>
+				<SettingsRow icon="avatar" action={<SignOutOfSessions loaderData={loaderData} />}>
+					Sessions
+				</SettingsRow>
+			</section>
+
+			<section className="border-destructive/30 flex flex-col gap-3 rounded-2xl border border-dashed p-4">
+				<h2 className="font-display text-body-xs text-foreground-destructive font-bold tracking-wide uppercase">
+					Danger zone
+				</h2>
 				<DeleteData />
-			</div>
+			</section>
 		</div>
 	)
 }

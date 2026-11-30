@@ -48,7 +48,9 @@ export default defineConfig((config) => ({
 	plugins: [
 		envOnlyMacros(),
 		tailwindcss(),
-		reactRouterDevTools(),
+		reactRouterDevTools({
+			client: { showBreakpointIndicator: false },
+		}),
 
 		iconsSpritesheet({
 			inputDir: './other/svg-icons',

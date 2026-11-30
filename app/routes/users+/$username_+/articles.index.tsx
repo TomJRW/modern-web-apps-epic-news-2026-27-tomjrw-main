@@ -14,10 +14,10 @@ export const meta: Route.MetaFunction = ({ params, matches }) => {
 	const articleCount = articlesMatch?.data?.owner.articles.length ?? 0
 	const articlesText = articleCount === 1 ? 'article' : 'articles'
 	return [
-		{ title: `${displayName}'s Articles | Epic Articles` },
+		{ title: `${displayName}'s Articles | Transformers.Games` },
 		{
 			name: 'description',
-			content: `Checkout ${displayName}'s ${articleCount} ${articlesText} on Epic Articles`,
+			content: `Checkout ${displayName}'s ${articleCount} ${articlesText} on Transformers.Games`,
 		},
 	]
 }

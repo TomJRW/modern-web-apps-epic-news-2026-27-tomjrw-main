@@ -16,7 +16,7 @@ import { Textarea } from '#app/components/ui/textarea.tsx'
 import { getUserId, requireUserId } from '#app/utils/auth.server.ts'
 import { validateCSRF } from '#app/utils/csrf.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
-import { getArticleImgSrc, useIsPending } from '#app/utils/misc.tsx'
+import { getArticleImgSrc, getDomainUrl, useIsPending } from '#app/utils/misc.tsx'
 import { requireUserWithPermission } from '#app/utils/permissions.server.ts'
 import { redirectWithToast } from '#app/utils/toast.server.ts'
 import { userHasPermission, useOptionalUser } from '#app/utils/user.ts'
@@ -84,7 +84,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 		},
 	})
 
-	return { article, timeAgo, comments, viewerId }
+	return { article, timeAgo, comments, viewerId, origin: getDomainUrl(request) }
 }
 
 const DeleteFormSchema = z.object({
@@ -437,7 +437,7 @@ function Comment({
 	const label = comment.status ? statusLabel(comment.status) : null
 	const isMine = comment.authorId === viewerId
 	return (
-		<div className="bg-muted rounded-lg p-4">
+		<div className="glass rounded-2xl p-4 backdrop-blur-xl">
 			<div className="flex items-center justify-between gap-2">
 				<Link
 					to={`/users/${comment.author.username}`}
@@ -515,12 +515,24 @@ export const meta: Route.MetaFunction = ({ data, params, matches }) => {
 		data && data.article.content.length > 100
 			? data?.article.content.slice(0, 97) + '...'
 			: 'No content'
+	const image = data?.article.images[0]
 	return [
-		{ title: `${articleTitle} | ${displayName}'s Articles | Epic Articles` },
+		{ title: `${articleTitle} | ${displayName}'s Articles | Transformers.Games` },
 		{
 			name: 'description',
 			content: articleContentsSummary,
 		},
+		{ property: 'og:title', content: articleTitle },
+		{ property: 'og:description', content: articleContentsSummary },
+		{ property: 'og:type', content: 'article' },
+		...(image && data
+			? [
+					{
+						property: 'og:image',
+						content: `${data.origin}${getArticleImgSrc(image.objectKey)}`,
+					},
+				]
+			: []),
 	]
 }
 

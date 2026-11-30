@@ -63,7 +63,7 @@ const DropdownMenuContent = ({
 			data-slot="dropdown-menu-content"
 			sideOffset={sideOffset}
 			className={cn(
-				'bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-[8rem] overflow-hidden rounded-md border p-1 shadow-md',
+				'glass-strong text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 w-[var(--radix-dropdown-menu-trigger-width)] min-w-44 overflow-hidden rounded-2xl p-1.5 backdrop-blur-2xl',
 				className,
 			)}
 			{...props}
@@ -119,7 +119,7 @@ const DropdownMenuItem = ({
 		data-slot="dropdown-menu-item"
 		data-inset={inset}
 		className={cn(
-			'focus:bg-accent focus:text-accent-foreground relative flex items-center rounded-sm px-2 py-1.5 text-sm outline-hidden transition-colors select-none data-disabled:pointer-events-none data-disabled:opacity-50',
+			'focus:bg-glass-strong focus:text-energon hover:bg-glass-strong hover:text-energon text-body-sm relative flex items-center gap-2 rounded-xl px-3 py-2 outline-hidden transition-colors select-none data-disabled:pointer-events-none data-disabled:opacity-50',
 			inset && 'pl-8',
 			className,
 		)}

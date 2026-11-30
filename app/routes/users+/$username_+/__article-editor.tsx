@@ -3,6 +3,7 @@ import {
 	getFieldsetProps,
 	getFormProps,
 	getInputProps,
+	getSelectProps,
 	getTextareaProps,
 	useForm,
 	type FieldMetadata,
@@ -21,6 +22,7 @@ import { Icon } from '#app/components/ui/icon.tsx'
 import { Label } from '#app/components/ui/label.tsx'
 import { StatusButton } from '#app/components/ui/status-button.tsx'
 import { Textarea } from '#app/components/ui/textarea.tsx'
+import { CATEGORIES } from '#app/utils/categories.ts'
 import { cn, getArticleImgSrc, useIsPending } from '#app/utils/misc.tsx'
 import { type Route } from './+types/articles.$articleId_.edit.ts'
 
@@ -48,6 +50,7 @@ export const ArticleEditorSchema = z.object({
 	id: z.string().optional(),
 	title: z.string().min(titleMinLength).max(titleMaxLength),
 	content: z.string().min(contentMinLength).max(contentMaxLength),
+	category: z.enum(CATEGORIES.map((c) => c.slug) as [string, ...string[]]),
 	images: z.array(ImageFieldsetSchema).max(5).optional(),
 })
 
@@ -69,6 +72,7 @@ export function ArticleEditor({
 		},
 		defaultValue: {
 			...article,
+			category: article?.category ?? CATEGORIES[0].slug,
 			images: article?.images ?? [{}],
 		},
 		shouldRevalidate: 'onBlur',
@@ -76,11 +80,11 @@ export function ArticleEditor({
 	const imageList = fields.images.getFieldList()
 
 	return (
-		<div className="absolute inset-0">
+		<div className="relative">
 			<FormProvider context={form.context}>
 				<Form
 					method="POST"
-					className="flex h-full flex-col gap-y-4 overflow-x-hidden overflow-y-auto px-10 pt-12 pb-28"
+					className="flex flex-col gap-y-4 overflow-x-hidden px-6 pt-6 pb-28 sm:px-10 sm:pt-10"
 					{...getFormProps(form)}
 					encType="multipart/form-data"
 				>
@@ -103,6 +107,20 @@ export function ArticleEditor({
 							}}
 							errors={fields.title.errors}
 						/>
+						<div className="mb-4 flex flex-col gap-1">
+							<Label htmlFor={fields.category.id}>Category</Label>
+							<select
+								{...getSelectProps(fields.category)}
+								className="glass focus-visible:border-energon/50 flex h-11 w-fit min-w-48 rounded-2xl border px-4 py-2 text-base backdrop-blur-xl transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
+							>
+								{CATEGORIES.map((c) => (
+									<option key={c.slug} value={c.slug}>
+										{c.label}
+									</option>
+								))}
+							</select>
+							<ErrorList errors={fields.category.errors} id={fields.category.errorId} />
+						</div>
 						<TextareaField
 							labelProps={{ children: 'Content' }}
 							textareaProps={{

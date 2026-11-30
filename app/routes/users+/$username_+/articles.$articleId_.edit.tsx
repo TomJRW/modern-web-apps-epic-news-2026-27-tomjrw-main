@@ -15,6 +15,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 			id: true,
 			title: true,
 			content: true,
+			category: true,
 			images: {
 				select: {
 					id: true,

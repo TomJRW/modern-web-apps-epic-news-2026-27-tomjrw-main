@@ -34,7 +34,10 @@ export default function App() {
 					<div className="flex-1">
 						<Outlet />
 					</div>
-					<FooterBasic companyName="Epic News" />
+					<FooterBasic
+						companyName="Transformers.Games"
+						theme={data?.requestInfo.userPrefs.theme}
+					/>
 				</div>
 				<EpicToaster theme={data?.requestInfo.userPrefs.theme ?? 'dark'} />
 			</Document>

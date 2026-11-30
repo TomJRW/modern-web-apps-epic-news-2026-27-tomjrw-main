@@ -131,7 +131,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export const meta: Route.MetaFunction = () => {
-	return [{ title: 'Setup Epic News Account' }]
+	return [{ title: 'Setup Transformers.Games Account' }]
 }
 
 export default function OnboardingRoute({

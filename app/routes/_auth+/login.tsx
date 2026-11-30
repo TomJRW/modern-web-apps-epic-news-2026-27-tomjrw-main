@@ -113,7 +113,7 @@ export default function LoginPage({ actionData }: Route.ComponentProps) {
 				<Spacer size="xs" />
 
 				<div>
-					<div className="mx-auto w-full max-w-md px-8">
+					<div className="glass mx-auto w-full max-w-md rounded-3xl p-8 backdrop-blur-2xl">
 						<Form method="POST" {...getFormProps(form)}>
 							<AuthenticityTokenInput />
 							<HoneypotInputs />
@@ -286,6 +286,7 @@ function PasskeyLogin({
 				id="passkey-login-button"
 				aria-describedby="passkey-login-button-error"
 				className="w-full"
+				variant="secondary"
 				status={isPending ? 'pending' : error ? 'error' : 'idle'}
 				type="submit"
 				disabled={isPending}
@@ -303,7 +304,7 @@ function PasskeyLogin({
 }
 
 export const meta: Route.MetaFunction = () => {
-	return [{ title: 'Login to Epic News' }]
+	return [{ title: 'Login to Transformers.Games' }]
 }
 
 export function ErrorBoundary() {

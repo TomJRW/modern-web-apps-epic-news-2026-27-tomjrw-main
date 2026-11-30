@@ -58,18 +58,20 @@ export default function ProfileRoute() {
 	return (
 		<main className="container py-10">
 			<div className="grid gap-8 lg:grid-cols-[320px_1fr]">
-				<div className="bg-muted flex flex-col items-center rounded-3xl p-8 text-center lg:sticky lg:top-28 lg:self-start">
+				<div className="glass flex flex-col items-center rounded-3xl p-8 text-center backdrop-blur-xl lg:sticky lg:top-28 lg:self-start">
 					<Img
 						src={getUserImgSrc(data.user.image?.objectKey)}
 						alt={userDisplayName}
-						className="size-32 rounded-full object-cover"
+						className="border-glass-border size-32 rounded-full border object-cover"
 						width={256}
 						height={256}
 					/>
 
 					<h1 className="text-h4 mt-4">{userDisplayName}</h1>
 					{user.title ? (
-						<p className="text-primary mt-1 font-semibold">{user.title}</p>
+						<p className="text-energon font-display text-body-xs mt-2 font-bold tracking-wide uppercase">
+							{user.title}
+						</p>
 					) : null}
 					<p className="text-muted-foreground text-body-xs mt-2">
 						Joined {data.userJoinedDisplay}
@@ -78,16 +80,16 @@ export default function ProfileRoute() {
 						<p className="text-muted-foreground mt-4">{user.bio}</p>
 					) : null}
 					{user.twitterUrl || user.instagramUrl || user.websiteUrl ? (
-						<div className="text-muted-foreground mt-4 flex gap-4">
+						<div className="mt-4 flex gap-2">
 							{user.twitterUrl ? (
 								<a
 									href={user.twitterUrl}
 									target="_blank"
 									rel="noreferrer noopener"
 									aria-label={`${userDisplayName} on X`}
-									className="hover:text-primary"
+									className="glass hover:border-energon/50 hover:text-energon flex size-9 items-center justify-center rounded-full backdrop-blur-xl transition-colors"
 								>
-									<Icon name="brand-x" size="md" />
+									<Icon name="brand-x" size="sm" />
 								</a>
 							) : null}
 							{user.instagramUrl ? (
@@ -96,9 +98,9 @@ export default function ProfileRoute() {
 									target="_blank"
 									rel="noreferrer noopener"
 									aria-label={`${userDisplayName} on Instagram`}
-									className="hover:text-primary"
+									className="glass hover:border-energon/50 hover:text-energon flex size-9 items-center justify-center rounded-full backdrop-blur-xl transition-colors"
 								>
-									<Icon name="brand-instagram" size="md" />
+									<Icon name="brand-instagram" size="sm" />
 								</a>
 							) : null}
 							{user.websiteUrl ? (
@@ -107,15 +109,15 @@ export default function ProfileRoute() {
 									target="_blank"
 									rel="noreferrer noopener"
 									aria-label={`${userDisplayName}'s website`}
-									className="hover:text-primary"
+									className="glass hover:border-energon/50 hover:text-energon flex size-9 items-center justify-center rounded-full backdrop-blur-xl transition-colors"
 								>
-									<Icon name="link-2" size="md" />
+									<Icon name="link-2" size="sm" />
 								</a>
 							) : null}
 						</div>
 					) : null}
 
-					<div className="mt-6 flex flex-col gap-2">
+					<div className="mt-6 flex w-full flex-col gap-2">
 						{isLoggedInUser ? (
 							<>
 								<Button asChild size="sm">
@@ -154,25 +156,27 @@ export default function ProfileRoute() {
 									<Link
 										to={`articles/${article.id}`}
 										prefetch="intent"
-										className="group flex h-full flex-col"
+										className="group glass hover:border-energon/50 flex h-full flex-col overflow-hidden rounded-2xl backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl"
 									>
 										{article.images[0] ? (
 											<Img
 												src={getArticleImgSrc(article.images[0].objectKey)}
 												alt={article.images[0].altText ?? ''}
-												className="aspect-video w-full rounded-xl object-cover"
+												className="aspect-video w-full object-cover"
 												width={640}
 												height={360}
 											/>
 										) : (
-											<div className="bg-muted aspect-video w-full rounded-xl" />
+											<div className="bg-glass-strong aspect-video w-full" />
 										)}
-										<h3 className="text-body-lg mt-3 line-clamp-2 min-h-[4rem] font-bold group-hover:underline">
-											{article.title}
-										</h3>
-										<p className="text-body-xs text-muted-foreground mt-auto pt-1">
-											{formatDistanceToNow(new Date(article.createdAt))} ago
-										</p>
+										<div className="flex flex-1 flex-col gap-2 p-4">
+											<h3 className="text-body-lg line-clamp-2 min-h-[3.5rem] font-bold group-hover:underline">
+												{article.title}
+											</h3>
+											<p className="text-body-xs text-muted-foreground mt-auto">
+												{formatDistanceToNow(new Date(article.createdAt))} ago
+											</p>
+										</div>
 									</Link>
 								</li>
 							))}
@@ -187,10 +191,10 @@ export default function ProfileRoute() {
 export const meta: Route.MetaFunction = ({ data, params }) => {
 	const displayName = data?.user.name ?? params.username
 	return [
-		{ title: `${displayName} | Epic News` },
+		{ title: `${displayName} | Transformers.Games` },
 		{
 			name: 'description',
-			content: `Profile of ${displayName} on Epic News`,
+			content: `Profile of ${displayName} on Transformers.Games`,
 		},
 	]
 }

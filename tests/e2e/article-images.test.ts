@@ -138,6 +138,7 @@ function createArticle() {
 	return {
 		title: faker.lorem.words(3),
 		content: faker.lorem.paragraphs(3),
+		category: 'toys',
 	} satisfies Omit<
 		Article,
 		'id' | 'createdAt' | 'updatedAt' | 'type' | 'ownerId'
