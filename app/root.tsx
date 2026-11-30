@@ -5,6 +5,7 @@ import { type loader } from './__root.server.tsx'
 import { GeneralErrorBoundary } from './components/error-boundary.tsx'
 import FooterBasic from './components/organisms/Footer/FooterBasic.tsx'
 import HeaderWithSearch from './components/organisms/HeaderWithSearch/index.tsx'
+import TrendingTicker from './components/organisms/TrendingTicker.tsx'
 import Document from './components/shared-layout/Document.tsx'
 import { useToast } from './components/toaster.tsx'
 import { EpicToaster } from './components/ui/sonner.tsx'
@@ -26,7 +27,10 @@ export default function App() {
 		<AuthenticityTokenProvider token={data?.csrfToken ?? ''}>
 			<Document nonce={nonce} honeyProps={data?.honeyProps}>
 				<div className="flex min-h-screen flex-col justify-between">
-					<HeaderWithSearch />
+					<div className="sticky top-0 z-50">
+						<TrendingTicker articles={data?.trending ?? []} />
+						<HeaderWithSearch />
+					</div>
 					<div className="flex-1">
 						<Outlet />
 					</div>

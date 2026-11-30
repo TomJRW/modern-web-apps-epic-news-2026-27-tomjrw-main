@@ -33,8 +33,8 @@ export default function AboutRoute({ loaderData }: Route.ComponentProps) {
 			<div className="mb-10 max-w-2xl">
 				<h1 className="text-h2">About Epic News</h1>
 				<p className="text-muted-foreground mt-3">
-					Epic News covers Transformers toys, comics, games and movies -
-					written and moderated by the team below.
+					Epic News covers Transformers toys, comics, games and movies - written
+					and moderated by the team below.
 				</p>
 			</div>
 
@@ -57,7 +57,7 @@ export default function AboutRoute({ loaderData }: Route.ComponentProps) {
 					href="https://github.com/DpzLuna/transformers-games"
 					target="_blank"
 					rel="noreferrer noopener"
-					className="group border-border flex flex-col items-center gap-4 rounded-2xl border bg-[#0b0f1a] px-6 py-10 transition-colors hover:bg-[#10152399]"
+					className="group border-border hover:border-energon/50 hover:shadow-energon/20 flex flex-col items-center gap-4 rounded-2xl border bg-[#0b0f1a]/80 px-6 py-10 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#10152399] hover:shadow-lg"
 				>
 					<img
 						src={transformersGamesLogo}

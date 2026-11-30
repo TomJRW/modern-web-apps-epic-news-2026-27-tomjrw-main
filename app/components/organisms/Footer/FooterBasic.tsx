@@ -15,20 +15,24 @@ const links = [
 
 const FooterBasic = ({ companyName = 'Epic News' }: FooterProps) => {
 	return (
-		<footer className="border-border bg-background border-t">
+		<footer className="border-border bg-background relative border-t">
+			<div className="from-primary via-energon to-primary absolute inset-x-0 top-0 h-px bg-gradient-to-r" />
 			<div className="container flex flex-col items-center justify-between gap-4 py-6 sm:flex-row">
 				<Link
 					to="/"
-					className="text-body-sm font-bold tracking-tight uppercase"
+					className="chamfer border-border/60 bg-muted/30 text-body-sm font-display border px-3 py-1 font-bold tracking-wide uppercase"
 				>
 					{companyName}
 				</Link>
-				<nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+				<nav
+					aria-label="Footer"
+					className="flex flex-wrap justify-center gap-x-6 gap-y-2"
+				>
 					{links.map((link) => (
 						<Link
 							key={link.to}
 							to={link.to}
-							className="text-muted-foreground hover:text-foreground text-body-2xs"
+							className="text-muted-foreground hover:text-energon font-display text-body-2xs tracking-wide uppercase transition-colors"
 						>
 							{link.label}
 						</Link>

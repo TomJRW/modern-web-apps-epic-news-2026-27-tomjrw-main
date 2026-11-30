@@ -76,7 +76,12 @@ export default async function handleRequest(...args: DocRequestArgs) {
 										process.env.SENTRY_DSN ? '*.sentry.io' : undefined,
 										"'self'",
 									],
-									'font-src': ["'self'"],
+									'font-src': ["'self'", 'https://fonts.gstatic.com'],
+									'style-src': [
+										"'self'",
+										"'unsafe-inline'",
+										'https://fonts.googleapis.com',
+									],
 									'frame-src': ["'self'"],
 									'img-src': ["'self'", 'data:'],
 									'script-src': [

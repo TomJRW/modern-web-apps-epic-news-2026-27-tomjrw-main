@@ -41,18 +41,22 @@ export default function HeaderWithSearch() {
 	}, [isSearchOpen])
 
 	return (
-		<header className="border-border bg-background/80 sticky top-0 z-50 border-b backdrop-blur-md relative">
+		<header className="border-border bg-background/80 after:from-primary after:via-energon after:to-primary relative border-b backdrop-blur-md after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-gradient-to-r">
 			<nav className="container grid grid-cols-[1fr_auto_1fr] items-center gap-4 py-4">
 				<div className="flex items-center justify-end">
 					<Link
 						to="/"
-						className="text-body-sm text-muted-foreground hover:text-foreground font-semibold"
+						className="text-body-sm text-muted-foreground hover:text-energon font-display font-semibold tracking-wide uppercase transition-colors"
 					>
 						Home
 					</Link>
 				</div>
 
-				<Link to="/" className="justify-self-center" aria-label="Epic News home">
+				<Link
+					to="/"
+					className="chamfer bg-muted/30 hover:animate-pulse-glow justify-self-center px-3 py-1.5 backdrop-blur-sm motion-reduce:hover:animate-none"
+					aria-label="Epic News home"
+				>
 					<img
 						src={transformersGamesLogo}
 						alt="Epic News"
@@ -63,7 +67,7 @@ export default function HeaderWithSearch() {
 				<div className="flex items-center justify-between gap-6">
 					<Link
 						to="/about"
-						className="text-body-sm text-muted-foreground hover:text-foreground hidden font-semibold sm:inline"
+						className="text-body-sm text-muted-foreground hover:text-energon font-display hidden font-semibold tracking-wide uppercase transition-colors sm:inline"
 					>
 						About
 					</Link>

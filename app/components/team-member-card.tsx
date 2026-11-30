@@ -18,7 +18,7 @@ export function TeamMemberCard({ member }: { member: TeamMember }) {
 	const displayName = member.name ?? member.username
 
 	return (
-		<div className="border-border bg-muted/40 flex h-full flex-col items-center gap-3 rounded-2xl border p-6 text-center">
+		<div className="border-border bg-muted/30 hover:border-energon/50 hover:shadow-energon/20 flex h-full flex-col items-center gap-3 rounded-2xl border p-6 text-center backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
 			<Link
 				to={`/users/${member.username}`}
 				className="group flex flex-col items-center gap-3"
@@ -49,7 +49,7 @@ export function TeamMemberCard({ member }: { member: TeamMember }) {
 						target="_blank"
 						rel="noreferrer noopener"
 						aria-label={`${displayName} on X`}
-						className="hover:text-primary"
+						className="hover:text-energon"
 					>
 						<Icon name="brand-x" size="sm" />
 					</a>
@@ -60,7 +60,7 @@ export function TeamMemberCard({ member }: { member: TeamMember }) {
 						target="_blank"
 						rel="noreferrer noopener"
 						aria-label={`${displayName} on Instagram`}
-						className="hover:text-primary"
+						className="hover:text-energon"
 					>
 						<Icon name="brand-instagram" size="sm" />
 					</a>
@@ -71,7 +71,7 @@ export function TeamMemberCard({ member }: { member: TeamMember }) {
 						target="_blank"
 						rel="noreferrer noopener"
 						aria-label={`${displayName}'s website`}
-						className="hover:text-primary"
+						className="hover:text-energon"
 					>
 						<Icon name="link-2" size="sm" />
 					</a>

@@ -1,10 +1,16 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap');
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
 	--radius: 0.5rem;
+	--font-display: 'Rajdhani', ui-sans-serif, system-ui, sans-serif;
+
+	/* Energon glow - the TF theme's secondary accent, used for hover/focus
+	   highlights and "powered up" states, distinct from the primary brand blue. */
+	--energon: oklch(72% 0.15 195);
 
 	--background: oklch(100% 0 0);
 	--foreground: oklch(13.71% 0.036 258.53);
@@ -40,6 +46,8 @@
 }
 
 .dark {
+	--energon: oklch(78% 0.16 195);
+
 	--background: oklch(13.71% 0.036 258.53);
 	--foreground: oklch(98.38% 0.0035 247.86);
 
@@ -99,6 +107,8 @@
 	--color-input-invalid: var(--input-invalid);
 	--color-destructive-foreground: var(--destructive-foreground);
 	--color-foreground-destructive: var(--foreground-destructive);
+	--color-energon: var(--energon);
+	--font-display: var(--font-display);
 }
 
 @theme {
@@ -147,6 +157,9 @@
 	--animate-slide-left: slide-left 0.3s ease-out;
 	--animate-slide-top: slide-top 0.3s ease-out;
 	--animate-caret-blink: caret-blink 1.25s ease-out infinite;
+	--animate-marquee: marquee 32s linear infinite;
+	--animate-wave-pulse: wave-pulse 3s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+	--animate-pulse-glow: pulse-glow 1.6s ease-in-out infinite;
 
 	@keyframes roll-reveal {
 		from {
@@ -196,6 +209,39 @@
 			opacity: 0;
 		}
 	}
+
+	@keyframes marquee {
+		from {
+			transform: translateX(0);
+		}
+
+		to {
+			transform: translateX(-50%);
+		}
+	}
+
+	@keyframes wave-pulse {
+		0% {
+			transform: scale(0.4);
+			opacity: 0.7;
+		}
+
+		100% {
+			transform: scale(2.4);
+			opacity: 0;
+		}
+	}
+
+	@keyframes pulse-glow {
+		0%,
+		100% {
+			box-shadow: 0 0 0 0 var(--energon);
+		}
+
+		50% {
+			box-shadow: 0 0 18px 3px var(--energon);
+		}
+	}
 }
 
 @utility container {
@@ -209,6 +255,19 @@
 	}
 }
 
+/* Angled-plate corner cut, used sparingly on decorative badges and panels for
+   a mechanical/armor-plate silhouette instead of a plain rounded corner. */
+@utility chamfer {
+	clip-path: polygon(
+		10px 0,
+		100% 0,
+		100% calc(100% - 10px),
+		calc(100% - 10px) 100%,
+		0 100%,
+		0 10px
+	);
+}
+
 @layer base {
 	*,
 	::after,
@@ -216,6 +275,16 @@
 	::backdrop,
 	::file-selector-button {
 		border-color: hsl(var(--border));
+	}
+
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
+		font-family: var(--font-display);
+		letter-spacing: 0.01em;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

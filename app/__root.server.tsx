@@ -51,6 +51,20 @@ export async function loader({ request }: Route.LoaderArgs) {
 		// them in the database. Maybe they were deleted? Let's log them out.
 		await logout({ request, redirectTo: '/' })
 	}
+	const trending = await time(
+		() =>
+			prisma.article.findMany({
+				orderBy: { createdAt: 'desc' },
+				take: 8,
+				select: {
+					id: true,
+					title: true,
+					owner: { select: { username: true } },
+				},
+			}),
+		{ timings, type: 'find trending', desc: 'find trending articles' },
+	)
+
 	const { toast, headers: toastHeaders } = await getToast(request)
 	const honeyProps = await honeypot.getInputProps()
 	let [csrfToken, csrfCookieHeader] = await csrf.commitToken(request)
@@ -58,6 +72,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 	return data(
 		{
 			user,
+			trending,
 			requestInfo: {
 				hints: getHints(request),
 				origin: getDomainUrl(request),
