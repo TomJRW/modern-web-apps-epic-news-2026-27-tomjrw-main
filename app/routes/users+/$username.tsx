@@ -12,7 +12,7 @@ import { Button } from '#app/components/ui/button.tsx'
 import { Icon } from '#app/components/ui/icon.tsx'
 import { prisma } from '#app/utils/db.server.ts'
 import { getArticleImgSrc, getUserImgSrc } from '#app/utils/misc.tsx'
-import { useOptionalUser } from '#app/utils/user.ts'
+import { useOptionalUser, userHasPermission } from '#app/utils/user.ts'
 import { type Route } from './+types/$username.ts'
 
 export async function loader({ params }: LoaderFunctionArgs) {
@@ -55,6 +55,7 @@ export default function ProfileRoute() {
 	const userDisplayName = user.name ?? user.username
 	const loggedInUser = useOptionalUser()
 	const isLoggedInUser = user.id === loggedInUser?.id
+	const canPublish = userHasPermission(loggedInUser, 'create:article:own,any')
 
 	return (
 		<main className="container py-10">
@@ -121,11 +122,15 @@ export default function ProfileRoute() {
 					<div className="mt-6 flex w-full flex-col gap-2">
 						{isLoggedInUser ? (
 							<>
-								<Button asChild size="sm">
-									<Link to="articles" prefetch="intent">
-										My articles
-									</Link>
-								</Button>
+								{/* Only accounts that can write (editors, admins) have
+								    articles to manage. */}
+								{canPublish ? (
+									<Button asChild size="sm">
+										<Link to="articles" prefetch="intent">
+											Manage my articles
+										</Link>
+									</Button>
+								) : null}
 								<Button asChild variant="secondary" size="sm">
 									<Link to="/settings/profile" prefetch="intent">
 										Edit profile

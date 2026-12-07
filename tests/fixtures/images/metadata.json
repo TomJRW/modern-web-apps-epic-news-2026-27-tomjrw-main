@@ -466,5 +466,9 @@
   "./tests/fixtures/images/tests/fixtures/images/transformers/blokees-2-jpg-w-480-h-320-fit-base.avif": {
     "size": 18133,
     "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/blokees-2-jpg-w-640-h-360-fit-base.avif": {
+    "size": 19391,
+    "contentType": "image/avif"
   }
 }

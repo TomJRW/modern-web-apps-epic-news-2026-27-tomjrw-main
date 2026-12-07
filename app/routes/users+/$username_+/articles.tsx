@@ -58,8 +58,13 @@ export default function ArticlesRoute({ loaderData }: Route.ComponentProps) {
 	// The article-view route builds its own contents/related-articles layout,
 	// so this shell drops its browsing sidebar there and just gives it the
 	// full width.
+	// The overview (index) page lays the articles out as a full-width grid, so
+	// it does not need the sidebar list either - that is only for writing and
+	// editing, where it lets you hop between drafts.
 	const isViewingArticle = matches.some(
-		(m) => m.id === 'routes/users+/$username_+/articles.$articleId',
+		(m) =>
+			m.id === 'routes/users+/$username_+/articles.$articleId' ||
+			m.id === 'routes/users+/$username_+/articles.index',
 	)
 	const isOwner = user?.id === loaderData.owner.id
 	const ownerDisplayName = loaderData.owner.name ?? loaderData.owner.username

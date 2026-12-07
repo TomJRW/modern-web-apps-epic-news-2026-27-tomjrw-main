@@ -418,7 +418,7 @@ async function seed() {
 			roles: { connect: [{ name: 'editor' }] },
 		},
 	})
-	await prisma.user.create({
+	const reader = await prisma.user.create({
 		select: { id: true },
 		data: {
 			email: 'reader@example.com',
@@ -654,59 +654,286 @@ async function seed() {
 	}
 	console.timeEnd('✍️  Created demo editor and reader accounts...')
 
-	console.time('💬 Created some example comments...')
-	// A handful of comments in different moderation states, so the admin
-	// comment-moderation dashboard and reader inbox both have something to
-	// show straight after seeding.
-	const [firstArticleId, secondArticleId] = kodyArticles.map((a) => a.id)
-	const [readerOne, readerTwo, readerThree] = readers
-
-	if (firstArticleId && readerOne && readerTwo) {
-		const approvedComment = await prisma.comment.create({
-			select: { id: true },
-			data: {
-				articleId: firstArticleId,
-				authorId: readerOne.id,
-				status: 'APPROVED',
-				content:
+	console.time('💬 Created example comments and reply threads...')
+	// Comment threads across the demo accounts, in every moderation state, so
+	// article pages, each account's "My comments" and inbox, and the admin
+	// moderation queue all have something to show straight after seeding.
+	// A thread is one top-level comment plus its replies (the site shows
+	// replies one level deep).
+	const [r0, r1, r2, r3, r4] = readers
+	const people = {
+		kody: kody.id,
+		editor: editor.id,
+		reader: reader.id,
+		r0: r0?.id,
+		r1: r1?.id,
+		r2: r2?.id,
+		r3: r3?.id,
+		r4: r4?.id,
+	}
+	type Person = keyof typeof people
+	type Status = 'APPROVED' | 'PENDING' | 'REJECTED'
+	type Line = [author: Person, content: string, status?: Status]
+	const threads: Array<{ articleId: string; lines: Array<Line> }> = [
+		{
+			articleId: 'd27a197e',
+			lines: [
+				[
+					'r0',
 					'That Hot Rod card art is incredible, hope it ends up as a promo poster too.',
-			},
-		})
-
-		// Kody (the admin) replies - this shows up in readerOne's inbox.
-		await prisma.comment.create({
-			data: {
-				articleId: firstArticleId,
-				authorId: kody.id,
-				parentId: approvedComment.id,
-				status: 'APPROVED',
-				content:
+				],
+				[
+					'kody',
 					'Agreed - fingers crossed Fleer release high-res versions closer to launch 🤖',
-			},
-		})
-
-		await prisma.comment.create({
-			data: {
-				articleId: firstArticleId,
-				authorId: readerTwo.id,
-				status: 'PENDING',
-				content:
+				],
+				['reader', 'A poster set would be an instant buy for me.'],
+				['r0', 'Same. I would frame the Unicron one.'],
+			],
+		},
+		{
+			articleId: 'd27a197e',
+			lines: [
+				[
+					'r1',
 					'Any word yet on a release date, or just "coming soon" for now?',
-			},
-		})
-	}
+					'PENDING',
+				],
+			],
+		},
+		{
+			articleId: 'd27a197e',
+			lines: [
+				['reader', 'Do we know how many cards are in the base set?'],
+				[
+					'editor',
+					'The checklist has not been published yet - I will update the article when it is.',
+				],
+				['reader', 'Thanks, appreciate it!'],
+			],
+		},
+		{
+			articleId: '414f0c09',
+			lines: [['r2', faker.lorem.sentence(), 'REJECTED']],
+		},
+		{
+			articleId: '414f0c09',
+			lines: [
+				[
+					'reader',
+					'The holographic finish looks great in photos. Is it a sticker or printed on the plastic?',
+				],
+				[
+					'r3',
+					'Printed, going by the close-ups. No peeling edges to worry about.',
+				],
+				[
+					'kody',
+					'Correct - Blokees confirmed it is a printed finish on the whole squad.',
+				],
+				['reader', 'Perfect, that was my only worry. Ordering one.'],
+				['r4', 'Let us know how the build goes!'],
+			],
+		},
+		{
+			articleId: 'f7dc4a35',
+			lines: [
+				[
+					'r1',
+					'Our guild wiped on this boss four times last night. The second phase is brutal.',
+				],
+				[
+					'r4',
+					'Save your shields for the charge attack - it telegraphs with a red glow about two seconds before.',
+				],
+				['r1', 'That did it, cleared it this morning. Thank you!'],
+				[
+					'kody',
+					'Great tip. We are putting together a full strategy guide for next week.',
+				],
+			],
+		},
+		{
+			articleId: 'f7dc4a35',
+			lines: [
+				['reader', 'Is the raid playable solo, or do you need a full team?'],
+				[
+					'editor',
+					'You need at least three players to start it. Matchmaking fills the gaps if your guild is short.',
+				],
+			],
+		},
+		{
+			articleId: 'e6cb3f24',
+			lines: [
+				[
+					'r2',
+					'Finally, a proper PvP mode. Optimus feels slightly overtuned though.',
+				],
+				[
+					'r3',
+					'He is strong, but Megatron out-ranges him. It feels fair once you learn the spacing.',
+				],
+				['r2', 'Fair point, I have mostly been playing up close.'],
+			],
+		},
+		{
+			articleId: 'e6cb3f24',
+			lines: [
+				[
+					'reader',
+					'Will there be ranked seasons, or is it casual only for now?',
+					'PENDING',
+				],
+			],
+		},
+		{
+			articleId: '3199199e',
+			lines: [
+				[
+					'r0',
+					'Nautica finally getting a Studio Series figure is the best news of the month.',
+				],
+				[
+					'r2',
+					'The box art alone is worth it. Hoping the wrench accessory is included.',
+				],
+				[
+					'editor',
+					'It is listed on the back of the box, so it looks like it is.',
+				],
+				['r0', 'Day one purchase then.'],
+			],
+		},
+		{
+			articleId: '16d4912a',
+			lines: [
+				[
+					'r4',
+					'How long did the full build take you? Thinking of doing one with my kids.',
+				],
+				[
+					'kody',
+					'About three evenings at a relaxed pace. The instructions are very clear, so it is a good one to share.',
+				],
+				['r4', 'Brilliant, thanks. That is the weekend sorted.'],
+			],
+		},
+		{
+			articleId: '306021fb',
+			lines: [
+				[
+					'r3',
+					'Bold claim! I would still put the 1985 foil stickers ahead of it.',
+				],
+				[
+					'kody',
+					'A fair challenge - nostalgia is hard to beat. I stand by it though.',
+				],
+				['r1', 'I am with Kody on this one. The new art is on another level.'],
+				['r3', 'Outnumbered, but unconvinced. 😄'],
+			],
+		},
+		{
+			articleId: 'bb79cf45',
+			lines: [
+				[
+					'reader',
+					'Watched it last night with the family. It still holds up, and that soundtrack!',
+				],
+				['r0', 'The soundtrack is the best thing about it. No notes.'],
+				[
+					'r2',
+					'First time my daughter has seen it. She is now demanding a Hot Rod figure.',
+				],
+			],
+		},
+		{
+			articleId: 'bb79cf45',
+			lines: [['r4', 'Is the stream available outside the US?', 'PENDING']],
+		},
+		{
+			articleId: '9f4308be',
+			lines: [
+				[
+					'r1',
+					'Simon Furman writing the story is a huge get. The opening chapter already feels like the old comics.',
+				],
+				[
+					'editor',
+					'We thought so too - there is an interview with him coming later this month.',
+				],
+				['r1', 'Looking forward to that.'],
+			],
+		},
+		{
+			articleId: '260366b1',
+			lines: [
+				['r3', 'Issue #38 ends on such a cliffhanger. No spoilers, but wow.'],
+				[
+					'reader',
+					'Just finished it. Completely agree, I did not see that coming.',
+				],
+			],
+		},
+		// Threads started by the admin and the editor, so their inboxes have
+		// replies in them too.
+		{
+			articleId: 'c4a91f02',
+			lines: [
+				[
+					'kody',
+					'Which Autobot would you most like to see in the Spotlight subset next? We will pass the top picks on to Fleer.',
+				],
+				['r0', 'Jazz, without question.'],
+				['reader', 'Wheeljack please - the art team would have fun with him.'],
+				['r2', 'Seconding Jazz. Blaster would be a great deep cut too.'],
+			],
+		},
+		{
+			articleId: 'd5ba2e13',
+			lines: [
+				[
+					'editor',
+					'I am writing a follow-up on the Dinobots cards - does anyone have photos of the Grimlock foil in hand?',
+				],
+				['r3', 'I pulled one yesterday, happy to send photos over.'],
+				[
+					'reader',
+					'Mine arrives Friday, I can share then if you still need them.',
+				],
+				['kody', 'Great idea for a piece - count me in for the edit.'],
+			],
+		},
+	]
 
-	if (secondArticleId && readerThree) {
-		await prisma.comment.create({
-			data: {
-				articleId: secondArticleId,
-				authorId: readerThree.id,
-				status: 'REJECTED',
-				content: faker.lorem.sentence(),
-			},
-		})
+	// Spread the comments over the last couple of days, oldest first, so each
+	// thread reads in order and "x hours ago" varies across the site.
+	let created = 0
+	const totalLines = threads.reduce((n, t) => n + t.lines.length, 0)
+	for (const thread of threads) {
+		let parentId: string | undefined
+		for (const [who, content, status = 'APPROVED'] of thread.lines) {
+			const authorId = people[who]
+			if (!authorId) continue
+			const createdAt = new Date(
+				Date.now() - (totalLines - created) * 40 * 60 * 1000,
+			)
+			const comment = await prisma.comment.create({
+				select: { id: true },
+				data: {
+					articleId: thread.articleId,
+					authorId,
+					parentId,
+					status,
+					content,
+					createdAt,
+				},
+			})
+			parentId ??= comment.id
+			created++
+		}
 	}
-	console.timeEnd('💬 Created some example comments...')
+	console.timeEnd('💬 Created example comments and reply threads...')
 
 	console.timeEnd(`🌱 Database has been seeded`)
 }

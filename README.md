@@ -131,7 +131,7 @@ open **<http://localhost:3500>**.
 
 That one command builds the app, creates the database, and fills it with 48
 published articles (scroll the homepage to see more load in), 1 article waiting
-for approval, example comments, and these logins:
+for approval, 52 comments in reply threads, and these logins:
 
 | Role | Username | Password | Can do |
 |---|---|---|---|
