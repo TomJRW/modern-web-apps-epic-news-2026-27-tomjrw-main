@@ -34,7 +34,14 @@ const SEARCH_PAGE_SIZE = 12
 export async function loader({ request }: Route.LoaderArgs) {
 	const url = new URL(request.url)
 	const search = url.searchParams.get('search')?.trim() || null
-	const skip = Number(url.searchParams.get('skip') ?? 0)
+	// "skip" comes straight from the URL, so anyone can put anything in it.
+	// Anything that isn't a sensible whole number becomes 0 instead of being
+	// passed to the database (which would throw and show an error page).
+	const requestedSkip = Number(url.searchParams.get('skip') ?? 0)
+	const skip =
+		Number.isSafeInteger(requestedSkip) && requestedSkip > 0
+			? Math.min(requestedSkip, 100_000)
+			: 0
 	const pageSize = search
 		? SEARCH_PAGE_SIZE
 		: skip === 0

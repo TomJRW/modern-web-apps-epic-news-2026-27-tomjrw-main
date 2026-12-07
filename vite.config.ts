@@ -41,7 +41,7 @@ export default defineConfig((config) => ({
 	},
 	server: {
 		watch: {
-			ignored: ['**/playwright-report/**'],
+			ignored: ['**/playwright-report/**', '**/safeguards-report/**'],
 		},
 	},
 	sentryConfig,

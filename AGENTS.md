@@ -93,6 +93,8 @@ npm run typecheck        # react-router typegen + tsc --noEmit
 npm run lint
 npm run test:e2e:run     # playwright e2e, headless (builds first)
 npm run validate         # typecheck + lint + unit + e2e, all together
+npm run test:safeguards  # security/validation/performance checks against a RUNNING site
+                         # (SAFEGUARDS_BASE_URL=http://localhost:3500 for Docker) - see docs/ai-safeguards.md
 ```
 Playwright e2e specs live in `tests/e2e`; mocks for GitHub/email/S3 are in
 `tests/mocks`. Run `npm run build` (or let `pretest:e2e:run` do it) before
