@@ -394,5 +394,77 @@
   "./tests/fixtures/images/tests/fixtures/images/transformers/eternal-war-05-jpg-w-1280-h-720-fit-base.avif": {
     "size": 95064,
     "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-04-jpg-w-256-h-256-fit-base.avif": {
+    "size": 11161,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-06-jpg-w-256-h-256-fit-base.avif": {
+    "size": 10713,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-07-jpg-w-256-h-256-fit-base.avif": {
+    "size": 10855,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-07-jpg-w-96-h-96-fit-base.avif": {
+    "size": 2738,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-03-jpg-w-96-h-96-fit-base.avif": {
+    "size": 2506,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/eternal-war-06-jpg-w-96-h-96-fit-base.avif": {
+    "size": 2794,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/eternal-war-05-jpg-w-96-h-96-fit-base.avif": {
+    "size": 3209,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-02-jpg-w-base-h-base-fit-base.jpg": {
+    "size": 172795,
+    "contentType": "image/jpeg"
+  },
+  "./tests/fixtures/images/fly-storage-tigris-dev/mock-bucket/users/cmxdeqhat000gxr59ksk0boya/profile-images/1796656237595-dl4d0dppuaezw37db8ea1u14-downloaded-file-w-256-h-256-fit-base.avif": {
+    "size": 1984,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/fly-storage-tigris-dev/mock-bucket/users/cmxdeqhat000gxr59ksk0boya/profile-images/1796656237595-dl4d0dppuaezw37db8ea1u14-downloaded-file-w-128-h-128-fit-base.avif": {
+    "size": 1061,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/public/img/user-png-w-128-h-128-fit-base.avif": {
+    "size": 992,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/eternal-war-06-jpg-w-960-h-960-fit-base.avif": {
+    "size": 89042,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/eternal-war-04-jpg-w-960-h-960-fit-base.avif": {
+    "size": 104598,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/public/img/user-png-w-160-h-160-fit-base.avif": {
+    "size": 1078,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/fly-storage-tigris-dev/mock-bucket/users/cmxdeqhat000gxr59ksk0boya/profile-images/1796656237595-dl4d0dppuaezw37db8ea1u14-downloaded-file-w-832-h-832-fit-base.avif": {
+    "size": 5929,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/blokees-2-jpg-w-960-h-960-fit-base.avif": {
+    "size": 37598,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-07-jpg-w-960-h-960-fit-base.avif": {
+    "size": 43956,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/blokees-2-jpg-w-480-h-320-fit-base.avif": {
+    "size": 18133,
+    "contentType": "image/avif"
   }
 }

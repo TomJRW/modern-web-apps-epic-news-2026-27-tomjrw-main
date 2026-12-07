@@ -29,6 +29,7 @@ export async function loader({ params }: LoaderFunctionArgs) {
 			websiteUrl: true,
 			image: { select: { id: true, objectKey: true } },
 			articles: {
+				where: { status: 'APPROVED' },
 				orderBy: { createdAt: 'desc' },
 				select: {
 					id: true,
@@ -146,9 +147,7 @@ export default function ProfileRoute() {
 
 				<div>
 					{user.articles.length === 0 ? (
-						<p className="text-muted-foreground">
-							No articles published yet.
-						</p>
+						<p className="text-muted-foreground">No articles published yet.</p>
 					) : (
 						<ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
 							{user.articles.map((article) => (

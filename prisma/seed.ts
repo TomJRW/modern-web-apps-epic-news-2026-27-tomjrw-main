@@ -65,6 +65,30 @@ async function seed() {
 			},
 		},
 	})
+	// Editors sit between readers and admins: everything a reader can do,
+	// plus writing/editing/deleting their OWN articles. What they write is
+	// saved as PENDING until an admin approves it.
+	await prisma.role.create({
+		data: {
+			name: 'editor',
+			description:
+				'Writes articles; an admin approves them before they go public',
+			permissions: {
+				connect: allPermissions
+					.filter(
+						(p) =>
+							(p.entity === 'user' && p.access === 'own') ||
+							(p.entity === 'article' &&
+								(p.action === 'read' || p.access === 'own')) ||
+							(p.entity === 'comment' &&
+								(p.action === 'read' ||
+									((p.action === 'create' || p.action === 'delete') &&
+										p.access === 'own'))),
+					)
+					.map((p) => ({ id: p.id })),
+			},
+		},
+	})
 	console.timeEnd('🔑 Created permissions and roles...')
 
 	// Each reader gets a different Autobot character card as their avatar -
@@ -190,7 +214,7 @@ async function seed() {
 		},
 		decepticonsAttack: {
 			altText:
-				"the cover of Transformers Volume 6: Decepticons Attack! from Skybound/Image Comics, showing Megatron roaring with his fusion cannon raised",
+				'the cover of Transformers Volume 6: Decepticons Attack! from Skybound/Image Comics, showing Megatron roaring with his fusion cannon raised',
 			objectKey: 'transformers/decepticons-attack.jpg',
 		},
 		movieCountdown: {
@@ -262,7 +286,8 @@ async function seed() {
 		{
 			id: '414f0c09',
 			category: 'toys',
-			title: "Blokees' 2027 Yearly Edition Brings a Holographic Optimus Prime Squad",
+			title:
+				"Blokees' 2027 Yearly Edition Brings a Holographic Optimus Prime Squad",
 			content:
 				"Hasbro has revealed the Blokees Yearly Edition for 2027: a 282-piece, six-figure set (item 71197) built around clear-plastic repaints of the Optimus Prime mould from Galaxy Wave 8: One Shall Fall. The holographic box art shows the full colourway lineup, including a pink 'Flame' variant and a purple Decepticon-coded repaint alongside the classic red-and-blue Prime. It's a yearly tradition for the brick-built line, and this one leans further into display-piece territory than past editions.",
 			images: [tfImages.blokeesBox, tfImages.blokeesColourways],
@@ -288,13 +313,14 @@ async function seed() {
 			category: 'games',
 			title: 'Transformers: Eternal War Goes Live, Written by Simon Furman',
 			content:
-				"The mobile game Transformers: Eternal War has officially launched, with its story written by longtime Transformers comics writer Simon Furman. Early impressions point to a strategy-RPG structure layered over a genuinely plotted Cybertronian civil war campaign - a step up from the usual mobile tie-in formula.",
+				'The mobile game Transformers: Eternal War has officially launched, with its story written by longtime Transformers comics writer Simon Furman. Early impressions point to a strategy-RPG structure layered over a genuinely plotted Cybertronian civil war campaign - a step up from the usual mobile tie-in formula.',
 			images: [tfImages.eternalWar],
 		},
 		{
 			id: '306021fb',
 			category: 'media',
-			title: 'Opinion: The Autobots Spotlight Subset Is the Best Insert Since G1',
+			title:
+				'Opinion: The Autobots Spotlight Subset Is the Best Insert Since G1',
 			content:
 				"I've been collecting Transformers cards since the original Topps stickers, and I'll say it plainly: Fleer's Autobots Spotlight subset is the best single-character insert the hobby has seen in years. The Bumblebee card alone - that close crop, that lighting - looks like a poster shrunk down to card size rather than a screenshot with a border slapped on. If the rest of the set holds this line, the hobby-exclusive memorabilia cards are going to be fought over.",
 			images: [tfImages.bumblebeeCard],
@@ -312,7 +338,7 @@ async function seed() {
 			category: 'toys',
 			title: 'Studio Series Nautica Packaging Leaks Early',
 			content:
-				"Official in-hand packaging images for the Studio Series IDW Nautica figure have surfaced ahead of her formal reveal. Nautica has been a fan-requested character for the IDW-based Studio Series line for a while now, so even an early, unofficial look at the box art is enough to get collectors talking.",
+				'Official in-hand packaging images for the Studio Series IDW Nautica figure have surfaced ahead of her formal reveal. Nautica has been a fan-requested character for the IDW-based Studio Series line for a while now, so even an early, unofficial look at the box art is enough to get collectors talking.',
 			images: [tfImages.nautica],
 		},
 		{
@@ -358,6 +384,10 @@ async function seed() {
 				content: articleData.content,
 				category: articleData.category,
 				ownerId: kody.id,
+				// Seeded news is already live; only editor submissions wait for review.
+				status: 'APPROVED',
+				reviewedAt: new Date(),
+				reviewedById: kody.id,
 			},
 		})
 
@@ -374,6 +404,256 @@ async function seed() {
 
 	console.timeEnd(`🤖 Created admin user "kody"`)
 
+	console.time('✍️  Created demo editor and reader accounts...')
+	// Fixed, memorable logins for the two non-admin roles so the role
+	// workflow can be demoed/tested end to end (see AGENTS.md).
+	const editor = await prisma.user.create({
+		select: { id: true },
+		data: {
+			email: 'editor@example.com',
+			username: 'editor',
+			name: 'Edie Editor',
+			title: 'Staff Writer',
+			password: { create: createPassword('editorwritesnews') },
+			roles: { connect: [{ name: 'editor' }] },
+		},
+	})
+	await prisma.user.create({
+		select: { id: true },
+		data: {
+			email: 'reader@example.com',
+			username: 'reader',
+			name: 'Rory Reader',
+			password: { create: createPassword('readerlovesnews') },
+			roles: { connect: [{ name: 'user' }] },
+		},
+	})
+	// One submission waiting in the admin review queue.
+	await prisma.article.create({
+		data: {
+			title: 'Rumour: Legacy United Wave 4 Leaks Ahead of Reveal',
+			content:
+				'Retailer listings point to a fourth Legacy United wave arriving early next year.\n\nNothing here is confirmed yet, so treat the line-up as a rumour until the official reveal.',
+			category: 'toys',
+			status: 'PENDING',
+			ownerId: editor.id,
+		},
+	})
+
+	// Archive of older, already-approved editor pieces. These are demo
+	// community-style articles (guides, opinion, build logs) whose only job is
+	// to give the homepage enough content to show infinite scroll: the home
+	// page loads 9 at a time, so ~50 published articles means several pages.
+	// They are dated in the past so the real news above stays on top.
+	const archive: Array<[category: string, title: string, summary: string]> = [
+		[
+			'toys',
+			'Collector Guide: Storing Figures Without Yellowing',
+			'Sunlight and heat are the two things that age white and grey plastic fastest. A shaded shelf, a stable room temperature and a dust cover do more than any miracle product.',
+		],
+		[
+			'toys',
+			'Five Budget Figures That Punch Above Their Price',
+			'You do not need a triple-figure spend to get a satisfying transformation. These five core and deluxe class picks all hold a pose and survive being handled.',
+		],
+		[
+			'toys',
+			'How to Fix a Loose Ball Joint in Ten Minutes',
+			'A thin coat of clear floor polish on the ball, left to dry overnight, tightens most loose joints. Here is the method and the mistakes to avoid.',
+		],
+		[
+			'toys',
+			'Build Log: A Weekend With a 300-Piece Brick Set',
+			'Three evenings, one missing piece scare and a very patient cat. A step by step look at how a brick-built Autobot comes together.',
+		],
+		[
+			'toys',
+			'Beginner Tips for Panel Lining Your First Figure',
+			'A fine-tip marker and a cotton bud are all you need to make moulded detail stand out. Start on the back of a leg where slips will not show.',
+		],
+		[
+			'toys',
+			'Display Ideas: Risers, Lighting and Backdrops',
+			'Acrylic risers and a cheap LED strip turn a crowded shelf into a scene. We compare three setups at three budgets.',
+		],
+		[
+			'toys',
+			'Opinion: Why Smaller Figures Are More Fun',
+			'Big figures look great, but the ones you actually pick up and transform on the sofa are the small ones. A case for the pocket-sized classes.',
+		],
+		[
+			'toys',
+			'Reader Collections: Your Shelves, Rated Kindly',
+			'We asked for shelf photos and got dozens. Here are our favourite arrangements, from colour-sorted to pure chaos.',
+		],
+		[
+			'toys',
+			'What to Check Before Buying Second-Hand',
+			'Stress marks, missing accessories and sticker wear are the big three. A quick checklist to run through before you pay.',
+		],
+		[
+			'toys',
+			'Sticker Sheets: Apply Them Straight Every Time',
+			'Tweezers, a drop of soapy water and patience. The wet-application trick lets you slide a sticker into place before it grabs.',
+		],
+		[
+			'toys',
+			'Combiner Teams: Are They Worth the Shelf Space?',
+			'Five figures, one giant robot and a lot of leftover parts. We weigh up the fun against the footprint.',
+		],
+		[
+			'toys',
+			'Travelling With Figures: A Packing Guide',
+			'Bubble wrap round the limbs, accessories in a pill box, and nothing transformed halfway. How to get a collection to a convention intact.',
+		],
+		[
+			'media',
+			'Rewatch Club: The Episodes That Still Hold Up',
+			'Some stories age better than others. Our writers pick the episodes they would still show a first-time viewer today.',
+		],
+		[
+			'media',
+			'A Beginner Reading Order for the Comics',
+			'Decades of comics can look like a wall. This short list gives a new reader a clear place to start and a sensible next step.',
+		],
+		[
+			'media',
+			'The Best Voice Performances, Ranked by Fans',
+			'We polled readers on the performances that defined their favourite characters. The top spot was not close.',
+		],
+		[
+			'media',
+			'Soundtrack Corner: Themes You Can Hum',
+			'A good theme tells you who is on screen before they speak. We look at how the music does the storytelling.',
+		],
+		[
+			'media',
+			'Opinion: Villains Need Better Motives',
+			'A villain who only wants to conquer is forgettable. The memorable ones have a point of view you can almost agree with.',
+		],
+		[
+			'media',
+			'How Character Designs Change Between Eras',
+			'Blockier, sleeker, then blockier again. A side by side look at how one character has been redrawn over the years.',
+		],
+		[
+			'media',
+			'Five Storylines That Deserve an Adaptation',
+			'Plenty of great arcs have only ever existed on the page. These are the five we would most like to see animated.',
+		],
+		[
+			'media',
+			'Behind the Panels: How a Comic Page Is Made',
+			'From script to thumbnails to inks and colours. A plain-English walkthrough of the stages a single page goes through.',
+		],
+		[
+			'media',
+			'Family Viewing: Where to Start With Kids',
+			'Not every series suits every age. A short guide to the gentler entry points and what to save for later.',
+		],
+		[
+			'media',
+			'The Art Books Worth Making Room For',
+			'Concept art shows the ideas that did not make it. Three collections that are worth the shelf space.',
+		],
+		[
+			'media',
+			'Podcast Picks for the Commute',
+			'Episode recaps, creator interviews and deep dives. Our writers share what is in their queue this month.',
+		],
+		[
+			'media',
+			'Opinion: Shorter Seasons, Tighter Stories',
+			'Fewer episodes can mean less filler and a clearer arc. A defence of the short season.',
+		],
+		[
+			'games',
+			'Starter Guide: Building Your First Squad',
+			'Balance matters more than raw power. Pick one tank, one healer and two damage dealers before you worry about rarity.',
+		],
+		[
+			'games',
+			'Ten Tips for New Players',
+			'Finish the daily missions, do not spend premium currency on timers, and join a guild early. The basics that save you weeks.',
+		],
+		[
+			'games',
+			'Retro Corner: The Handheld Games We Still Play',
+			'Short levels and simple controls have aged surprisingly well. We dust off some old cartridges.',
+		],
+		[
+			'games',
+			'How Raid Bosses Are Designed to Be Beaten',
+			'Every big fight teaches you its pattern in the first minute. Learn to read the tells and the difficulty drops.',
+		],
+		[
+			'games',
+			'Controller or Touch Screen? We Tested Both',
+			'We played the same missions both ways for a week. One was clearly better for aiming, the other for menus.',
+		],
+		[
+			'games',
+			'Opinion: Fair Monetisation Is Possible',
+			'Cosmetics and season passes can fund a game without selling power. A look at what good practice looks like.',
+		],
+		[
+			'games',
+			'Guild Etiquette: Being a Good Teammate',
+			'Turn up for raids, share resources and say when you are taking a break. Small habits that keep a guild alive.',
+		],
+		[
+			'games',
+			'Accessibility Options We Want Everywhere',
+			'Remappable controls, colour-blind palettes and adjustable text size help far more players than you might think.',
+		],
+		[
+			'games',
+			'Speedrunning Basics for Curious Players',
+			'Pick a short category, learn one route and time yourself. How to try a first run without any special tools.',
+		],
+		[
+			'games',
+			'The Best Co-op Missions for Two Players',
+			'Some missions are simply better with a friend. Our picks for an evening of two-player sessions.',
+		],
+		[
+			'games',
+			'Tabletop Night: A Beginner Deck List',
+			'A cheap, forgiving deck that teaches the core rules. Everything in it can be swapped out as you learn.',
+		],
+		[
+			'games',
+			'Patch Notes Explained in Plain English',
+			'Buffs, nerfs and hotfixes decoded. What the common terms mean and how to tell if a change affects you.',
+		],
+	]
+	const archiveImages = Object.values(tfImages).filter(
+		(image): image is { altText: string; objectKey: string } =>
+			'altText' in image,
+	)
+	const HOUR = 1000 * 60 * 60
+	for (const [index, [category, title, summary]] of archive.entries()) {
+		const image = archiveImages[index % archiveImages.length]
+		// Spread one every 8 hours, starting a day ago.
+		const createdAt = new Date(Date.now() - (24 + index * 8) * HOUR)
+		await prisma.article.create({
+			data: {
+				title,
+				content: `${summary}\n\nThis piece is part of the Transformers.Games archive. Got a tip of your own? Sign in and leave a comment - an admin approves comments before they appear.`,
+				category,
+				status: 'APPROVED',
+				ownerId: editor.id,
+				reviewedById: kody.id,
+				reviewedAt: createdAt,
+				createdAt,
+				images: image
+					? { create: [{ altText: image.altText, objectKey: image.objectKey }] }
+					: undefined,
+			},
+		})
+	}
+	console.timeEnd('✍️  Created demo editor and reader accounts...')
+
 	console.time('💬 Created some example comments...')
 	// A handful of comments in different moderation states, so the admin
 	// comment-moderation dashboard and reader inbox both have something to
@@ -388,7 +668,8 @@ async function seed() {
 				articleId: firstArticleId,
 				authorId: readerOne.id,
 				status: 'APPROVED',
-				content: 'That Hot Rod card art is incredible, hope it ends up as a promo poster too.',
+				content:
+					'That Hot Rod card art is incredible, hope it ends up as a promo poster too.',
 			},
 		})
 
@@ -399,7 +680,8 @@ async function seed() {
 				authorId: kody.id,
 				parentId: approvedComment.id,
 				status: 'APPROVED',
-				content: "Agreed - fingers crossed Fleer release high-res versions closer to launch 🤖",
+				content:
+					'Agreed - fingers crossed Fleer release high-res versions closer to launch 🤖',
 			},
 		})
 
@@ -408,7 +690,8 @@ async function seed() {
 				articleId: firstArticleId,
 				authorId: readerTwo.id,
 				status: 'PENDING',
-				content: 'Any word yet on a release date, or just "coming soon" for now?',
+				content:
+					'Any word yet on a release date, or just "coming soon" for now?',
 			},
 		})
 	}

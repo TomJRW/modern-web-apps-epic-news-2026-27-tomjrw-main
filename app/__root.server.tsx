@@ -54,6 +54,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 	const trending = await time(
 		() =>
 			prisma.article.findMany({
+				where: { status: 'APPROVED' },
 				orderBy: { createdAt: 'desc' },
 				take: 8,
 				select: {

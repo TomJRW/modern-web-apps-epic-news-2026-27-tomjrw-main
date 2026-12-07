@@ -2,7 +2,7 @@ import { Img } from 'openimg/react'
 import { useRef } from 'react'
 import { Link, Form } from 'react-router'
 import { getUserImgSrc } from '#app/utils/misc.tsx'
-import { userHasPermission, useUser } from '#app/utils/user.ts'
+import { userHasPermission, userHasRole, useUser } from '#app/utils/user.ts'
 import { Button } from './ui/button'
 import {
 	DropdownMenu,
@@ -16,7 +16,10 @@ import { Icon } from './ui/icon'
 export function UserDropdown() {
 	const user = useUser()
 	const formRef = useRef<HTMLFormElement>(null)
-	const canPublish = userHasPermission(user, 'create:article:any')
+	// Editors hold create:article:own, admins create:article:any.
+	const canPublish = userHasPermission(user, 'create:article:own,any')
+	const canReviewArticles = userHasPermission(user, 'update:article:any')
+	const isAdmin = userHasRole(user, 'admin')
 	const canModerate = userHasPermission(user, 'update:comment:any')
 	return (
 		<DropdownMenu>
@@ -78,6 +81,24 @@ export function UserDropdown() {
 							<Link prefetch="intent" to={`/users/${user.username}/articles`}>
 								<Icon className="text-body-md" name="pencil-2">
 									Articles
+								</Icon>
+							</Link>
+						</DropdownMenuItem>
+					) : null}
+					{canReviewArticles ? (
+						<DropdownMenuItem asChild>
+							<Link prefetch="intent" to="/admin/articles">
+								<Icon className="text-body-md" name="check">
+									Review articles
+								</Icon>
+							</Link>
+						</DropdownMenuItem>
+					) : null}
+					{isAdmin ? (
+						<DropdownMenuItem asChild>
+							<Link prefetch="intent" to="/admin/users">
+								<Icon className="text-body-md" name="lock-closed">
+									Manage accounts
 								</Icon>
 							</Link>
 						</DropdownMenuItem>

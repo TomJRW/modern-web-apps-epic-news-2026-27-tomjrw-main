@@ -114,7 +114,11 @@ export class GitHubProvider implements AuthProvider {
 					`https://api.github.com/user/${providerId}`,
 					{ headers: { Authorization: `token ${process.env.GITHUB_TOKEN}` } },
 				)
-				const rawJson = await response.json()
+				// GitHub answers unknown ids with a plain-text "Not Found"; don't let
+				// that crash the Connections page - fall through to the 'Unknown' label.
+				const rawJson = response.ok
+					? await response.json().catch(() => null)
+					: null
 				const result = GitHubUserSchema.safeParse(rawJson)
 				if (!result.success) {
 					// if it was unsuccessful, then we should kick it out of the cache

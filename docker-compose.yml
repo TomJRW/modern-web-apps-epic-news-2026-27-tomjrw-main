@@ -7,14 +7,41 @@ services:
       # Host port 3500 maps to the container's 3000. Change the left-hand
       # side if 3500 is also taken on your machine.
       - '3500:3000'
-    env_file:
-      - .env
+    # Everything the app needs is set right here, so a fresh clone runs with
+    # no .env file. These are development-only values: every outside service
+    # (GitHub / Google / Microsoft sign-in, email, image storage) is mocked.
+    # To use real sign-in keys, put them in a .env file next to this one -
+    # the ${NAME:-default} entries below pick them up automatically.
     environment:
       NODE_ENV: development
       MOCKS: 'true'
       DATABASE_PATH: /data/data.db
       DATABASE_URL: 'file:/data/data.db?connection_limit=1'
       CACHE_DATABASE_PATH: /data/cache.db
+      LITEFS_DIR: /litefs/data
+      SESSION_SECRET: dev-only-session-secret
+      HONEYPOT_SECRET: dev-only-honeypot-secret
+      CSRF_SECRET: dev-only-csrf-secret
+      INTERNAL_COMMAND_TOKEN: dev-only-internal-token
+      ALLOW_INDEXING: 'false'
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-MOCK_GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-MOCK_GITHUB_CLIENT_SECRET}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-MOCK_GITHUB_TOKEN}
+      GITHUB_REDIRECT_URI: ${GITHUB_REDIRECT_URI:-http://localhost:3500/auth/github/callback}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-MOCK_GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-MOCK_GOOGLE_CLIENT_SECRET}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:3500/auth/google/callback}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-MOCK_MICROSOFT_CLIENT_ID}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-MOCK_MICROSOFT_CLIENT_SECRET}
+      MICROSOFT_REDIRECT_URI: ${MICROSOFT_REDIRECT_URI:-http://localhost:3500/auth/microsoft/callback}
+      AWS_ACCESS_KEY_ID: mock-access-key
+      AWS_SECRET_ACCESS_KEY: mock-secret-key
+      AWS_REGION: auto
+      AWS_ENDPOINT_URL_S3: https://fly.storage.tigris.dev
+      BUCKET_NAME: mock-bucket
+      # Set RESEED=true (RESEED=true docker compose up) to wipe the database
+      # and load the demo content again.
+      RESEED: ${RESEED:-false}
     volumes:
       # Persist the SQLite database (and uploaded file mocks) across
       # container restarts, without copying node_modules out to the host.

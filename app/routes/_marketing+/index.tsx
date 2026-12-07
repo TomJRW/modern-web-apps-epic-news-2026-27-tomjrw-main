@@ -2,7 +2,10 @@ import { formatDistanceToNow } from 'date-fns'
 import { Img } from 'openimg/react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useFetcher } from 'react-router'
-import { ArticleFeatureCard, ArticleGridCard } from '#app/components/article-card.tsx'
+import {
+	ArticleFeatureCard,
+	ArticleGridCard,
+} from '#app/components/article-card.tsx'
 import { ArticleImageFallback } from '#app/components/article-image-fallback.tsx'
 import { Button } from '#app/components/ui/button.tsx'
 import { Icon, type IconName } from '#app/components/ui/icon.tsx'
@@ -29,14 +32,16 @@ export async function loader({ request }: Route.LoaderArgs) {
 	const skip = Number(url.searchParams.get('skip') ?? 0)
 
 	const found = await prisma.article.findMany({
+		// Only admin-approved articles are public.
 		where: search
 			? {
+					status: 'APPROVED',
 					OR: [
 						{ title: { contains: search } },
 						{ content: { contains: search } },
 					],
 				}
-			: undefined,
+			: { status: 'APPROVED' },
 		orderBy: { createdAt: 'desc' },
 		skip,
 		// Fetch one extra to know if there's a next page, without a second query.
@@ -61,7 +66,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 function HomeCta() {
 	const user = useOptionalUser()
-	const canPublish = userHasPermission(user, 'create:article:any')
+	const canPublish = userHasPermission(user, 'create:article:own,any')
 
 	let heading: string
 	let body: string
@@ -138,15 +143,22 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 		setHasMore(loaderData.hasMore)
 	}, [loaderData])
 
-	useEffect(() => {
+	// Append each page as it arrives. This compares against the last page we
+	// handled during render (React's "adjust state when a value changes"
+	// pattern) rather than in an effect, so a page is never missed or added
+	// twice.
+	const [handledPage, setHandledPage] = useState(fetcher.data)
+	if (fetcher.data !== handledPage) {
+		setHandledPage(fetcher.data)
 		// Unrelated fetchers elsewhere on the page (e.g. the footer's theme
 		// switch, which redirects back to "/") can cause this fetcher to settle
 		// with data that isn't this route's loader shape - guard before using it.
-		if (fetcher.data && Array.isArray(fetcher.data.articles)) {
-			setArticles((prev) => [...prev, ...fetcher.data!.articles])
-			setHasMore(fetcher.data.hasMore)
+		const page = fetcher.data
+		if (page && Array.isArray(page.articles)) {
+			setArticles((prev) => [...prev, ...page.articles])
+			setHasMore(page.hasMore)
 		}
-	}, [fetcher.data])
+	}
 
 	useEffect(() => {
 		const sentinel = sentinelRef.current
@@ -157,7 +169,9 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 				const params = new URLSearchParams()
 				if (search) params.set('search', search)
 				params.set('skip', String(articles.length))
-				void fetcher.load(`/?${params}`)
+				// "?index" targets this index route's loader; without it the
+				// request resolves to the parent layout and no articles come back.
+				void fetcher.load(`/?index&${params}`)
 			}
 		})
 		observer.observe(sentinel)
@@ -232,10 +246,10 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 							<h2 className="text-h4 sm:text-h2 md:text-h1 font-bold group-hover:underline">
 								{headline.title}
 							</h2>
-							<p className="text-white/70 line-clamp-2 sm:line-clamp-3">
+							<p className="line-clamp-2 text-white/70 sm:line-clamp-3">
 								{headline.content}
 							</p>
-							<p className="text-body-xs text-white/60 flex items-center gap-2">
+							<p className="text-body-xs flex items-center gap-2 text-white/60">
 								By {headline.owner.name ?? headline.owner.username} ·{' '}
 								{formatDistanceToNow(new Date(headline.createdAt))} ago
 							</p>

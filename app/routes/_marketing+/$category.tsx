@@ -2,7 +2,11 @@ import { invariantResponse } from '@epic-web/invariant'
 import { Link } from 'react-router'
 import { ArticleGridCard } from '#app/components/article-card.tsx'
 import { Icon } from '#app/components/ui/icon.tsx'
-import { CATEGORIES, getCategory, isCategorySlug } from '#app/utils/categories.ts'
+import {
+	CATEGORIES,
+	getCategory,
+	isCategorySlug,
+} from '#app/utils/categories.ts'
 import { prisma } from '#app/utils/db.server.ts'
 import { type Route } from './+types/$category.ts'
 
@@ -12,7 +16,7 @@ export async function loader({ params }: Route.LoaderArgs) {
 	})
 
 	const articles = await prisma.article.findMany({
-		where: { category: params.category },
+		where: { category: params.category, status: 'APPROVED' },
 		orderBy: { createdAt: 'desc' },
 		select: {
 			id: true,
@@ -84,3 +88,7 @@ export const meta: Route.MetaFunction = ({ data }) => {
 		{ name: 'description', content: data.category.description },
 	]
 }
+
+// Unknown slugs (e.g. /nope) 404 here; render the shared not-found message
+// inside the site layout instead of bubbling to the bare root boundary.
+export { ErrorBoundary } from '#app/routes/$.tsx'

@@ -58,3 +58,35 @@ export async function requireUserWithRole(request: Request, name: string) {
 	}
 	return user.id
 }
+
+/**
+ * Non-throwing permission check for a known user id, for places that need to
+ * branch on a permission (e.g. "is this an admin or an editor?") instead of
+ * rejecting the request outright.
+ */
+export async function userIdHasPermission(
+	userId: string | null | undefined,
+	permission: PermissionString,
+) {
+	if (!userId) return false
+	const permissionData = parsePermissionString(permission)
+	const user = await prisma.user.findFirst({
+		select: { id: true },
+		where: {
+			id: userId,
+			roles: {
+				some: {
+					permissions: {
+						some: {
+							...permissionData,
+							access: permissionData.access
+								? { in: permissionData.access }
+								: undefined,
+						},
+					},
+				},
+			},
+		},
+	})
+	return Boolean(user)
+}

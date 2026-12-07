@@ -32,6 +32,7 @@ model User {
   image       UserImage?
   password    Password?
   articles    Article[]
+  reviewedArticles Article[] @relation("ArticleReviewer")
   comments    Comment[]
   roles       Role[]
   sessions    Session[]
@@ -46,6 +47,12 @@ model Article {
   // One of CategorySlug in app/utils/categories.ts - kept as a plain string
   // (not a Prisma enum) so adding a category is a one-file change.
   category  String @default("toys")
+  // Editorial workflow: editors submit articles as PENDING, an admin then
+  // marks them APPROVED (visible to everyone) or REJECTED.
+  status    String @default("PENDING")
+  reviewedAt DateTime?
+  reviewedBy   User?   @relation("ArticleReviewer", fields: [reviewedById], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  reviewedById String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -60,6 +67,7 @@ model Article {
   @@index([ownerId])
   // This helps our order by in the user search a LOT
   @@index([ownerId, updatedAt])
+  @@index([status])
 }
 
 // A comment a reader leaves on an Article. New comments start out

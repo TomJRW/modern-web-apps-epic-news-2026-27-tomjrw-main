@@ -1,12 +1,16 @@
 import { parseWithZod } from '@conform-to/zod'
 import { parseFormData } from '@mjackson/form-data-parser'
 import { createId as cuid } from '@paralleldrive/cuid2'
-import { data, redirect, type ActionFunctionArgs } from 'react-router'
+import { data, type ActionFunctionArgs } from 'react-router'
 import { z } from 'zod'
 import { requireUserId } from '#app/utils/auth.server.ts'
 import { validateCSRF } from '#app/utils/csrf.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
-import { requireUserWithPermission } from '#app/utils/permissions.server.ts'
+import {
+	requireUserWithPermission,
+	userIdHasPermission,
+} from '#app/utils/permissions.server.ts'
+import { redirectWithToast } from '#app/utils/toast.server.ts'
 import { uploadArticleImage } from '#app/utils/storage.server.ts'
 import {
 	MAX_UPLOAD_SIZE,
@@ -34,12 +38,32 @@ export async function action({ request }: ActionFunctionArgs) {
 	})
 	await validateCSRF(formData, request.headers)
 
-	// Only admins can publish news articles. Posting a new article needs
-	// "create", editing an existing one needs "update".
+	// Admins and editors can write articles. Posting a new article needs
+	// "create", editing an existing one needs "update". Editors only hold the
+	// "own" flavour of those permissions, so they can't touch anyone else's
+	// article, and whatever they save goes back to PENDING for an admin to
+	// approve. Admins ("any") publish straight away.
+	const existingId = formData.get('id')
 	await requireUserWithPermission(
 		request,
-		formData.get('id') ? 'update:article:any' : 'create:article:any',
+		existingId ? 'update:article:own,any' : 'create:article:own,any',
 	)
+	const isAdmin = await userIdHasPermission(userId, 'update:article:any')
+	if (existingId && !isAdmin) {
+		const own = await prisma.article.findFirst({
+			select: { id: true },
+			where: { id: String(existingId), ownerId: userId },
+		})
+		if (!own) {
+			throw data(
+				{
+					error: 'Unauthorized',
+					message: 'You can only edit your own articles',
+				},
+				{ status: 403 },
+			)
+		}
+	}
 
 	const submission = await parseWithZod(formData, {
 		schema: ArticleEditorSchema.superRefine(async (data, ctx) => {
@@ -121,12 +145,20 @@ export async function action({ request }: ActionFunctionArgs) {
 			title,
 			content,
 			category,
+			status: isAdmin ? 'APPROVED' : 'PENDING',
+			reviewedAt: isAdmin ? new Date() : null,
+			reviewedById: isAdmin ? userId : null,
 			images: { create: newImages },
 		},
 		update: {
 			title,
 			content,
 			category,
+			// An editor's changes need a fresh review; an admin's edit keeps the
+			// article's current status.
+			...(isAdmin
+				? {}
+				: { status: 'PENDING', reviewedAt: null, reviewedById: null }),
 			images: {
 				deleteMany: { id: { notIn: imageUpdates.map((i) => i.id) } },
 				updateMany: imageUpdates.map((updates) => ({
@@ -142,7 +174,15 @@ export async function action({ request }: ActionFunctionArgs) {
 		},
 	})
 
-	return redirect(
+	return redirectWithToast(
 		`/users/${updatedArticle.owner.username}/articles/${updatedArticle.id}`,
+		isAdmin
+			? { type: 'success', title: 'Saved', description: 'Article saved.' }
+			: {
+					type: 'message',
+					title: 'Submitted for approval',
+					description:
+						'An admin will review your article before it goes public.',
+				},
 	)
 }

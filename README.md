@@ -115,53 +115,64 @@ flowchart TD
 | Testing | Vitest (unit) + Playwright (end-to-end) | Confidence the app actually works |
 | Dev environment | Vite, optional Docker setup | Run it locally or in a container — same result |
 
-## Getting started
+## Run it (Docker - recommended)
 
-1. Duplicate the file `.env.example`, and rename the copy to `.env`
-2. Open a new terminal from the Webstorm sidebar.
-   ![Open Webstorm Terminal](/readme/webp/webstorm-terminal.webp)
-3. In your new terminal, type the following and hit return:
-
-   ```sh
-   npm i
-   ```
-
-   This process will take a while, so be patient 😴⏰
-
-4. Once you see the message that everything has been installed, type the
-   following into the terminal and hit return:
-
-   ```sh
-   npm run setup
-   ```
-
-   Again, this will take a while, so be patient 😴⏰
-
-5. Finally, from the terminal again, type:
-
-   ```sh
-   npm run dev
-   ```
-
-The site will be running at **http://localhost:3000**.
-
-### Seeing `Filename too long` errors on Windows?
-
-Some test image files have very long paths, and Git on Windows refuses to
-handle them unless long paths are turned on. To fix it, choose **Enable Git
-long paths** from the run configurations menu at the top of Webstorm and press
-the green ▶ Run button. You can also type this into the terminal instead:
+Needs only [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+and Git. No Node, no `.env` file, no API keys.
 
 ```sh
-npm run fix:long-paths
+git clone https://github.com/DpzLuna/modern-web-apps-epic-news-2026-27-tomjrw-main.git
+cd modern-web-apps-epic-news-2026-27-tomjrw-main
+docker compose up
 ```
 
-You only need to do this once on each Windows account.
+Wait for `Database ready:` in the output (a few minutes the first time), then
+open **<http://localhost:3500>**.
+
+That one command builds the app, creates the database, and fills it with 48
+published articles (scroll the homepage to see more load in), 1 article waiting
+for approval, example comments, and these logins:
+
+| Role | Username | Password | Can do |
+|---|---|---|---|
+| Admin | `kody` | `kodylovesyou` | Everything: approve articles and comments, manage users |
+| Editor | `editor` | `editorwritesnews` | Write articles and submit them for approval |
+| User | `reader` | `readerlovesnews` | Read and comment |
+
+The GitHub, Google and Microsoft sign-in buttons also work - they use built-in
+fake providers, so no real accounts are needed.
+
+| To | Run |
+|---|---|
+| Stop | `Ctrl + C`, or `docker compose down` |
+| Reset to fresh demo data | `docker compose down -v` then `docker compose up` |
+| Rebuild after pulling new code | `docker compose up --build` |
+
+More detail and troubleshooting: [docs/docker-setup.md](docs/docker-setup.md).
+
+## Run it (without Docker)
+
+Needs [Node 22](https://nodejs.org/).
+
+```sh
+cp .env.example .env
+npm install
+npm run setup
+npm run dev
+```
+
+Open **<http://localhost:3000>**. Same articles and logins as above
+(`npm run setup` builds the database and fills it).
+
+On Windows, if Git reports `Filename too long`, run `npm run fix:long-paths`
+once and clone again.
 
 ## Docs
 
 - 📘 [Code Monster guide](https://gedsargent.github.io/code-monster/guides/epic-news/root-tsx/) — turn this starter into a fully featured news site, step by step.
 - 🗺️ [`docs/design.md`](docs/design.md) — the design decisions behind the look and layout.
+- 🐳 [`docs/docker-setup.md`](docs/docker-setup.md) — run the site with Docker, with all articles and logins ready.
+- 🔐 [`docs/roles-and-sso-proof.md`](docs/roles-and-sso-proof.md) — proof of the admin / editor / user roles and single sign-on working.
 - 📓 [`docs/devlog.md`](docs/devlog.md) — a running log of what was built and why, with more diagrams.
 
 ## Credits

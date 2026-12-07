@@ -50,7 +50,7 @@ export default function Document({
 						)}
 						<Links />
 					</head>
-					<body className="bg-background text-foreground">
+					<body className="bg-background text-foreground antialiased">
 						<div aria-hidden className="aurora-bg" />
 						{children}
 						<script

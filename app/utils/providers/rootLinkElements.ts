@@ -18,5 +18,17 @@ export default [
 		href: '/site.webmanifest',
 		crossOrigin: 'use-credentials',
 	} as const, // necessary to make typescript happy
+	// Body font (Inter) and display font (Rajdhani). Loaded with <link> because an @import placed after
+	// `@import 'tailwindcss'` is dropped from the built CSS, so the font never loaded.
+	{ rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+	{
+		rel: 'preconnect',
+		href: 'https://fonts.gstatic.com',
+		crossOrigin: 'anonymous',
+	} as const,
+	{
+		rel: 'stylesheet',
+		href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Rajdhani:wght@500;600;700&display=swap',
+	},
 	{ rel: 'stylesheet', href: tailwindStyleSheetUrl },
 ].filter(Boolean)

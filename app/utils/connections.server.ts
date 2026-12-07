@@ -1,11 +1,18 @@
 // import { createCookieSessionStorage } from 'react-router'
 import { type ProviderName } from './connections.tsx'
 import { GitHubProvider } from './providers/github.server.ts'
+import {
+	OIDCProvider,
+	googleConfig,
+	microsoftConfig,
+} from './providers/oidc.server.ts'
 import { type AuthProvider } from './providers/provider.ts'
 import { type Timings } from './timing.server.ts'
 
 export const providers: Record<ProviderName, AuthProvider> = {
 	github: new GitHubProvider(),
+	google: new OIDCProvider(googleConfig),
+	microsoft: new OIDCProvider(microsoftConfig),
 }
 
 export function handleMockAction(providerName: ProviderName, request: Request) {

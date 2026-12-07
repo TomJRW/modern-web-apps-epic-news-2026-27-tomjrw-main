@@ -148,7 +148,11 @@ export default function CacheAdminRoute({ loaderData }: Route.ComponentProps) {
 							placeholder: 'results limit',
 						}}
 					/>
-					<select name="instance" defaultValue={instance}>
+					<select
+						name="instance"
+						defaultValue={instance}
+						className="glass focus-visible:border-energon/50 flex h-11 w-fit min-w-48 rounded-2xl border px-4 py-2 text-base backdrop-blur-xl transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
+					>
 						{Object.entries(loaderData.instances).map(([inst, region]) => (
 							<option key={inst} value={inst}>
 								{[

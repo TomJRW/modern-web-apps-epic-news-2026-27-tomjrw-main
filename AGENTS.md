@@ -60,10 +60,23 @@ these accounts exist and work against either the local or Docker server:
   (`/users/kody`) replaces the "Log In" button — that's the surest signal
   auth actually worked end-to-end, more reliable than checking for a
   redirect alone.
+- **Editor**: username `editor` — the `editor` role: writes articles that
+  stay "Awaiting approval" until an admin approves them at `/admin/articles`.
+- **User**: username `reader` — the plain `user` role: reads and comments.
+  Passwords for both are fixed in `prisma/seed.ts`.
 - Five other seeded reader accounts exist with random faker-generated
   usernames/passwords (see `prisma/seed.ts` — `createUser`/`createPassword`
   in `tests/db-utils.ts`); `kody` is the only account with a fixed,
   memorable password, so use it for manual/agent testing.
+
+Three access levels: `admin` (IT — everything, plus `/admin/users` to change
+anyone's level and `/admin/articles` to approve/reject articles), `editor`
+(own articles only, never auto-published) and `user` (comment only). Public
+queries must filter `status: 'APPROVED'` (`app/utils/article-status.ts`).
+Single sign-on: GitHub, Google and Microsoft (`app/utils/connections.tsx`,
+`app/utils/providers/`); all three are mocked when their `*_CLIENT_ID` starts
+with `MOCK_`. `docs/roles-and-sso-proof.md` is the screenshot proof, produced
+by `node docs/proof/run-proof.mjs <base-url>`.
 
 Auth internals: `app/utils/auth.server.ts` (session creation/verification),
 `app/utils/session.server.ts` (cookie storage), `app/routes/_auth+/` (login,

@@ -141,7 +141,14 @@ function createArticle() {
 		category: 'toys',
 	} satisfies Omit<
 		Article,
-		'id' | 'createdAt' | 'updatedAt' | 'type' | 'ownerId'
+		| 'id'
+		| 'createdAt'
+		| 'updatedAt'
+		| 'type'
+		| 'ownerId'
+		| 'status'
+		| 'reviewedAt'
+		| 'reviewedById'
 	>
 }
 
@@ -156,7 +163,14 @@ function createArticleWithImage() {
 		},
 	} satisfies Omit<
 		Article,
-		'id' | 'createdAt' | 'updatedAt' | 'type' | 'ownerId'
+		| 'id'
+		| 'createdAt'
+		| 'updatedAt'
+		| 'type'
+		| 'ownerId'
+		| 'status'
+		| 'reviewedAt'
+		| 'reviewedById'
 	> & {
 		images: {
 			create: Pick<ArticleImage, 'altText' | 'objectKey'>

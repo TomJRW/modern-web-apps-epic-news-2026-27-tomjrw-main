@@ -3,12 +3,30 @@ import { Img } from 'openimg/react'
 import { Link, NavLink, Outlet, useMatches } from 'react-router'
 import { GeneralErrorBoundary } from '#app/components/error-boundary.tsx'
 import { Icon } from '#app/components/ui/icon.tsx'
+import {
+	articleStatusClasses,
+	articleStatusLabels,
+} from '#app/utils/article-status.ts'
+import { getUserId } from '#app/utils/auth.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
 import { cn, getArticleImgSrc, getUserImgSrc } from '#app/utils/misc.tsx'
+import { userIdHasPermission } from '#app/utils/permissions.server.ts'
 import { useOptionalUser } from '#app/utils/user.ts'
 import { type Route } from './+types/articles.ts'
 
-export async function loader({ params }: Route.LoaderArgs) {
+export async function loader({ params, request }: Route.LoaderArgs) {
+	// The author and admins see every article with its review status;
+	// everyone else only sees what has been approved.
+	const viewerId = await getUserId(request)
+	const viewer = viewerId
+		? await prisma.user.findUnique({
+				select: { username: true },
+				where: { id: viewerId },
+			})
+		: null
+	const seesAll =
+		viewer?.username === params.username ||
+		(await userIdHasPermission(viewerId, 'update:article:any'))
 	const owner = await prisma.user.findFirst({
 		select: {
 			id: true,
@@ -16,10 +34,12 @@ export async function loader({ params }: Route.LoaderArgs) {
 			username: true,
 			image: { select: { objectKey: true } },
 			articles: {
+				where: seesAll ? undefined : { status: 'APPROVED' },
 				orderBy: { createdAt: 'desc' },
 				select: {
 					id: true,
 					title: true,
+					status: true,
 					images: { take: 1, select: { objectKey: true } },
 				},
 			},
@@ -102,18 +122,37 @@ export default function ArticlesRoute({ loaderData }: Route.ComponentProps) {
 								}
 							>
 								{article.images[0] ? (
-									<Img
-										src={getArticleImgSrc(article.images[0].objectKey)}
-										alt=""
-										className="size-12 flex-none rounded-md object-cover"
-										width={96}
-										height={96}
-									/>
+									// Img renders a <picture>, so the sizing box has to be a wrapper:
+									// classes on the <img> alone let the picture shrink in the flex row.
+									<span className="size-12 flex-none overflow-hidden rounded-md">
+										<Img
+											src={getArticleImgSrc(article.images[0].objectKey)}
+											alt=""
+											className="size-full object-cover"
+											width={96}
+											height={96}
+										/>
+									</span>
 								) : (
 									<div className="bg-muted size-12 flex-none rounded-md" />
 								)}
-								<span className="text-body-xs line-clamp-2 font-semibold">
-									{article.title}
+								<span className="flex min-w-0 flex-col gap-1">
+									{/* line-clamp needs a non-flex parent to keep display:-webkit-box */}
+									<span className="block">
+										<span className="text-body-xs line-clamp-2 font-semibold">
+											{article.title}
+										</span>
+									</span>
+									{article.status !== 'APPROVED' ? (
+										<span
+											className={cn(
+												'text-body-2xs w-fit rounded-full px-2 py-0.5 font-semibold',
+												articleStatusClasses[article.status],
+											)}
+										>
+											{articleStatusLabels[article.status] ?? article.status}
+										</span>
+									) : null}
 								</span>
 							</NavLink>
 						</li>

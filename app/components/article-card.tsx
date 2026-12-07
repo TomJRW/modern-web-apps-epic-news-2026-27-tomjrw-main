@@ -25,7 +25,9 @@ function CategoryPill({ category }: { category: string }) {
 	if (!meta) return null
 	return (
 		<span
-			className={`glass-strong font-display text-body-2xs w-fit rounded-full px-2.5 py-0.5 font-bold tracking-wide uppercase backdrop-blur-xl ${categoryPillClass[category] ?? 'text-foreground'}`}
+			// Solid fill rather than backdrop-blur: a blurred pill nested inside the
+			// (also blurred) glass card smears in Chrome and becomes unreadable.
+			className={`bg-background/80 border-glass-border font-display text-body-2xs w-fit rounded-full border px-2.5 py-0.5 font-bold tracking-wide uppercase ${categoryPillClass[category] ?? 'text-foreground'}`}
 		>
 			{meta.label}
 		</span>

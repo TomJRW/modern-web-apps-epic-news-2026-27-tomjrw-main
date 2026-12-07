@@ -1,0 +1,492 @@
+{
+  "ranAt": "2026-12-07T15:28:07.122Z",
+  "baseUrl": "http://localhost:3600",
+  "passed": 55,
+  "failed": 0,
+  "steps": [
+    {
+      "step": 1,
+      "file": "01-reader-menu.png",
+      "title": "USER account (reader): menu has no article or admin tools",
+      "url": "/",
+      "checks": [
+        {
+          "label": "Reader is signed in",
+          "pass": true
+        },
+        {
+          "label": "No \"Articles\" item for a user",
+          "pass": true
+        },
+        {
+          "label": "No \"Review articles\" item for a user",
+          "pass": true
+        },
+        {
+          "label": "No \"Manage accounts\" item for a user",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "file": "02-reader-cannot-write.png",
+      "title": "USER account is refused the article editor",
+      "url": "/users/reader/articles/new",
+      "checks": [
+        {
+          "label": "New-article page returns 403 for a user",
+          "pass": true
+        },
+        {
+          "label": "Explains only editors and admins can write",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "file": "03-reader-cannot-admin.png",
+      "title": "USER account is refused the admin area",
+      "url": "/admin/users",
+      "checks": [
+        {
+          "label": "Manage-accounts page returns 403 for a user",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 4,
+      "file": "04-reader-comments.png",
+      "title": "USER account can comment (comment waits for moderation)",
+      "url": "/users/kody/articles/f7dc4a35",
+      "checks": [
+        {
+          "label": "Reader sees their own new comment",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 5,
+      "file": "05-editor-menu.png",
+      "title": "EDITOR account: menu has Articles but no admin tools",
+      "url": "/",
+      "checks": [
+        {
+          "label": "Editor is signed in",
+          "pass": true
+        },
+        {
+          "label": "\"Articles\" item is available to an editor",
+          "pass": true
+        },
+        {
+          "label": "No \"Review articles\" item for an editor",
+          "pass": true
+        },
+        {
+          "label": "No \"Manage accounts\" item for an editor",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 6,
+      "file": "06-editor-writes.png",
+      "title": "EDITOR writes a new article",
+      "url": "/users/editor/articles/new",
+      "checks": [
+        {
+          "label": "Editor can open the article editor",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 7,
+      "file": "07-editor-submitted.png",
+      "title": "Article is saved as \"Awaiting approval\", not published",
+      "url": "/users/editor/articles/wasqfkve30vwmjdzc05t3r3m",
+      "checks": [
+        {
+          "label": "Editor sees the article they wrote",
+          "pass": true
+        },
+        {
+          "label": "Article is marked \"Awaiting approval\"",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 8,
+      "file": "08-editor-cannot-approve.png",
+      "title": "EDITOR cannot open the approval queue (cannot approve own work)",
+      "url": "/admin/articles",
+      "checks": [
+        {
+          "label": "Review page returns 403 for an editor",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 9,
+      "file": "09-editor-cannot-edit-others.png",
+      "title": "EDITOR cannot edit another author's article",
+      "url": "/users/kody/articles/f7dc4a35/edit",
+      "checks": [
+        {
+          "label": "Editing someone else's article is refused for an editor",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 10,
+      "file": "10-public-before-approval.png",
+      "title": "Public visitor: the pending article does not exist yet",
+      "url": "/users/editor/articles/wasqfkve30vwmjdzc05t3r3m",
+      "checks": [
+        {
+          "label": "Pending article returns 404 to the public",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 11,
+      "file": "11-public-search-before.png",
+      "title": "Public search does not list the pending article",
+      "url": "/?search=Hot%20Rod%20Restock",
+      "checks": [
+        {
+          "label": "Pending article is not in public search results",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 12,
+      "file": "12-admin-menu.png",
+      "title": "ADMIN account: menu has review, moderation and account tools",
+      "url": "/",
+      "checks": [
+        {
+          "label": "\"Review articles\" item for admin",
+          "pass": true
+        },
+        {
+          "label": "\"Manage accounts\" item for admin",
+          "pass": true
+        },
+        {
+          "label": "\"Moderate comments\" item for admin",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 13,
+      "file": "13-admin-review-queue.png",
+      "title": "ADMIN review queue shows the editor's article awaiting approval",
+      "url": "/admin/articles",
+      "checks": [
+        {
+          "label": "Editor's article is in the queue",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 14,
+      "file": "14-admin-approved.png",
+      "title": "ADMIN approves it - it moves to \"Recently reviewed\" as Published",
+      "url": "/admin/articles",
+      "checks": [
+        {
+          "label": "Article shows as Published after approval",
+          "pass": true
+        },
+        {
+          "label": "Review is attributed to the admin",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 15,
+      "file": "15-admin-comment-queue.png",
+      "title": "ADMIN comment moderation shows the reader's comment",
+      "url": "/admin/comments",
+      "checks": [
+        {
+          "label": "Reader's comment is waiting for moderation",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 16,
+      "file": "16-public-after-approval.png",
+      "title": "Public visitor can now read the approved article",
+      "url": "/users/editor/articles/wasqfkve30vwmjdzc05t3r3m",
+      "checks": [
+        {
+          "label": "Approved article returns 200 to the public",
+          "pass": true
+        },
+        {
+          "label": "Article title is shown",
+          "pass": true
+        },
+        {
+          "label": "No \"awaiting approval\" banner once approved",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 17,
+      "file": "17-public-search-after.png",
+      "title": "Public search now lists the approved article",
+      "url": "/?search=Hot%20Rod%20Restock",
+      "checks": [
+        {
+          "label": "Approved article appears in public search",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 18,
+      "file": "18-public-comment-after.png",
+      "title": "The reader's comment is public once an admin approves it",
+      "url": "/users/kody/articles/f7dc4a35",
+      "checks": [
+        {
+          "label": "Approved comment is visible to the public",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 19,
+      "file": "19-admin-accounts.png",
+      "title": "ADMIN account management: every account with its access level",
+      "url": "/admin/users",
+      "checks": [
+        {
+          "label": "Lists the admin, editor and reader accounts",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 20,
+      "file": "20-admin-promotes-reader.png",
+      "title": "ADMIN promotes the reader to editor",
+      "url": "/admin/users",
+      "checks": [
+        {
+          "label": "Reader row now shows editor as the active level",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 21,
+      "file": "21-promoted-reader-can-write.png",
+      "title": "The promoted account can now open the article editor",
+      "url": "/users/reader/articles/new",
+      "checks": [
+        {
+          "label": "New-article page now returns 200 for the promoted account",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 22,
+      "file": "22-demoted-reader-refused.png",
+      "title": "After the admin sets it back to user, the editor is refused again",
+      "url": "/users/reader/articles/new",
+      "checks": [
+        {
+          "label": "New-article page returns 403 again after demotion",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 23,
+      "file": "23-admin-cannot-demote-self.png",
+      "title": "ADMIN cannot remove their own admin access",
+      "url": "/admin/users",
+      "checks": [
+        {
+          "label": "Own \"editor\" and \"user\" buttons are disabled",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 24,
+      "file": "24-login-sso-buttons.png",
+      "title": "Login page offers GitHub, Google and Microsoft sign-in",
+      "url": "/login",
+      "checks": [
+        {
+          "label": "\"Login with GitHub\" button",
+          "pass": true
+        },
+        {
+          "label": "\"Login with Google\" button",
+          "pass": true
+        },
+        {
+          "label": "\"Login with Microsoft\" button",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 25,
+      "file": "25-google-onboarding.png",
+      "title": "Google sign-in: first visit lands on onboarding with the profile pre-filled",
+      "url": "/onboarding/google?redirectTo=%2Flogin",
+      "checks": [
+        {
+          "label": "Onboarding page for Google",
+          "pass": true
+        },
+        {
+          "label": "Name pre-filled from Google profile",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 26,
+      "file": "26-google-signed-in.png",
+      "title": "Google sign-in: signed in as Gia Google",
+      "url": "/",
+      "checks": [
+        {
+          "label": "Signed in via Google as Gia Google",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 27,
+      "file": "27-google-connection.png",
+      "title": "Google account is linked under Settings > Connections",
+      "url": "/settings/profile/connections",
+      "checks": [
+        {
+          "label": "Connections page lists the Google account",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 28,
+      "file": "28-google-returning.png",
+      "title": "Google sign-in: returning user goes straight in",
+      "url": "/",
+      "checks": [
+        {
+          "label": "Returning Google user skips onboarding",
+          "pass": true
+        },
+        {
+          "label": "Signed in again as Gia Google",
+          "pass": true
+        },
+        {
+          "label": "New Google account gets the basic \"user\" level (cannot write articles)",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 29,
+      "file": "29-microsoft-onboarding.png",
+      "title": "Microsoft sign-in: first visit lands on onboarding with the profile pre-filled",
+      "url": "/onboarding/microsoft?redirectTo=%2Flogin",
+      "checks": [
+        {
+          "label": "Onboarding page for Microsoft",
+          "pass": true
+        },
+        {
+          "label": "Name pre-filled from Microsoft profile",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 30,
+      "file": "30-microsoft-signed-in.png",
+      "title": "Microsoft sign-in: signed in as Miles Microsoft",
+      "url": "/",
+      "checks": [
+        {
+          "label": "Signed in via Microsoft as Miles Microsoft",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 31,
+      "file": "31-microsoft-connection.png",
+      "title": "Microsoft account is linked under Settings > Connections",
+      "url": "/settings/profile/connections",
+      "checks": [
+        {
+          "label": "Connections page lists the Microsoft account",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 32,
+      "file": "32-microsoft-returning.png",
+      "title": "Microsoft sign-in: returning user goes straight in",
+      "url": "/",
+      "checks": [
+        {
+          "label": "Returning Microsoft user skips onboarding",
+          "pass": true
+        },
+        {
+          "label": "Signed in again as Miles Microsoft",
+          "pass": true
+        },
+        {
+          "label": "New Microsoft account gets the basic \"user\" level (cannot write articles)",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "step": 33,
+      "file": "33-admin-sees-sso-accounts.png",
+      "title": "ADMIN account list shows the new single sign-on accounts and how they sign in",
+      "url": "/admin/users",
+      "checks": [
+        {
+          "label": "Google account is listed with sign-in \"google\"",
+          "pass": true
+        },
+        {
+          "label": "Microsoft account is listed with sign-in \"microsoft\"",
+          "pass": true
+        }
+      ]
+    }
+  ]
+}

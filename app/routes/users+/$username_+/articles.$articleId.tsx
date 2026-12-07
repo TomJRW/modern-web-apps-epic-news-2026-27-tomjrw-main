@@ -16,8 +16,20 @@ import { Textarea } from '#app/components/ui/textarea.tsx'
 import { getUserId, requireUserId } from '#app/utils/auth.server.ts'
 import { validateCSRF } from '#app/utils/csrf.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
-import { getArticleImgSrc, getDomainUrl, useIsPending } from '#app/utils/misc.tsx'
-import { requireUserWithPermission } from '#app/utils/permissions.server.ts'
+import {
+	cn,
+	getArticleImgSrc,
+	getDomainUrl,
+	useIsPending,
+} from '#app/utils/misc.tsx'
+import {
+	articleStatusClasses,
+	articleStatusLabels,
+} from '#app/utils/article-status.ts'
+import {
+	requireUserWithPermission,
+	userIdHasPermission,
+} from '#app/utils/permissions.server.ts'
 import { redirectWithToast } from '#app/utils/toast.server.ts'
 import { userHasPermission, useOptionalUser } from '#app/utils/user.ts'
 import { type Route } from './+types/articles.$articleId.ts'
@@ -38,6 +50,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 			title: true,
 			content: true,
 			ownerId: true,
+			status: true,
 			updatedAt: true,
 			images: {
 				select: {
@@ -50,6 +63,16 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 
 	invariantResponse(article, 'Not found', { status: 404 })
 
+	// Until an admin approves it, an article is only visible to its author
+	// and to admins - for everyone else it doesn't exist yet.
+	if (article.status !== 'APPROVED') {
+		const reviewerId = await getUserId(request)
+		const canSee =
+			reviewerId === article.ownerId ||
+			(await userIdHasPermission(reviewerId, 'update:article:any'))
+		invariantResponse(canSee, 'Not found', { status: 404 })
+	}
+
 	const date = new Date(article.updatedAt)
 	const timeAgo = formatDistanceToNow(date)
 
@@ -61,7 +84,10 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 		where: {
 			articleId: article.id,
 			parentId: null,
-			OR: [{ status: 'APPROVED' }, ...(viewerId ? [{ authorId: viewerId }] : [])],
+			OR: [
+				{ status: 'APPROVED' },
+				...(viewerId ? [{ authorId: viewerId }] : []),
+			],
 		},
 		orderBy: { createdAt: 'asc' },
 		select: {
@@ -191,10 +217,7 @@ export default function ArticleRoute({
 				<p className="text-muted-foreground font-bold tracking-wide uppercase">
 					Contents
 				</p>
-				<a
-					href="#article-title"
-					className="text-foreground hover:text-primary"
-				>
+				<a href="#article-title" className="text-foreground hover:text-primary">
 					Article
 				</a>
 				{loaderData.article.images.length > 0 ? (
@@ -213,7 +236,10 @@ export default function ArticleRoute({
 							</a>
 						))
 					: null}
-				<a href="#comments" className="text-muted-foreground hover:text-primary">
+				<a
+					href="#comments"
+					className="text-muted-foreground hover:text-primary"
+				>
 					Comments
 				</a>
 			</nav>
@@ -222,14 +248,23 @@ export default function ArticleRoute({
 				aria-labelledby="article-title"
 				className="flex min-w-0 flex-col gap-6"
 			>
+				{loaderData.article.status !== 'APPROVED' ? (
+					<p
+						role="status"
+						className={cn(
+							'text-body-xs rounded-2xl px-4 py-3 font-semibold',
+							articleStatusClasses[loaderData.article.status],
+						)}
+					>
+						{articleStatusLabels[loaderData.article.status]} - this article is
+						only visible to its author and to admins until an admin approves it.
+					</p>
+				) : null}
 				<ArticleGallery images={loaderData.article.images} />
 
 				<div className="flex flex-wrap items-start justify-between gap-4">
 					<div>
-						<h2
-							id="article-title"
-							className="text-h3 md:text-h2 scroll-mt-28"
-						>
+						<h2 id="article-title" className="text-h3 md:text-h2 scroll-mt-28">
 							{loaderData.article.title}
 						</h2>
 						<p className="text-muted-foreground text-body-xs mt-2">
@@ -517,7 +552,9 @@ export const meta: Route.MetaFunction = ({ data, params, matches }) => {
 			: 'No content'
 	const image = data?.article.images[0]
 	return [
-		{ title: `${articleTitle} | ${displayName}'s Articles | Transformers.Games` },
+		{
+			title: `${articleTitle} | ${displayName}'s Articles | Transformers.Games`,
+		},
 		{
 			name: 'description',
 			content: articleContentsSummary,
