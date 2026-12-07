@@ -546,5 +546,9 @@
   "./tests/fixtures/images/tests/fixtures/images/transformers/eternal-war-05-jpg-w-480-h-480-fit-base.avif": {
     "size": 37595,
     "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-01-jpg-w-256-h-144-fit-base.avif": {
+    "size": 7747,
+    "contentType": "image/avif"
   }
 }

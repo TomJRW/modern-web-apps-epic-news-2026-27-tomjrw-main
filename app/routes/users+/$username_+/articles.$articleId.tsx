@@ -342,41 +342,47 @@ export default function ArticleRoute({
 				/>
 			</article>
 
-			<aside className="hidden flex-col gap-4 lg:flex">
-				<p className="text-body-xs text-muted-foreground font-bold tracking-wide uppercase">
-					More from {articlesMatch?.data?.owner.name ?? 'this author'}
-				</p>
-				{relatedArticles.length === 0 ? (
-					<p className="text-muted-foreground text-body-xs">
-						No other articles yet.
+			{/* The sidebar is as tall as the article column (comments included)
+			    and shows as many of the author's other articles as fit. The list
+			    is a wrapping column: cards that don't fit wrap into a second
+			    column, which is clipped, so no card is ever cut in half. */}
+			<aside className="relative hidden lg:block">
+				<div className="absolute inset-0 flex flex-col gap-4 overflow-hidden">
+					<p className="text-body-xs text-muted-foreground font-bold tracking-wide uppercase">
+						More from {articlesMatch?.data?.owner.name ?? 'this author'}
 					</p>
-				) : (
-					<ul className="flex flex-col gap-4">
-						{relatedArticles.slice(0, 6).map((article) => (
-							<li key={article.id}>
-								<Link
-									to={`/users/${articlesMatch?.data?.owner.username}/articles/${article.id}`}
-									className="group flex flex-col gap-2"
-								>
-									{article.images[0] ? (
-										<Img
-											src={getArticleImgSrc(article.images[0].objectKey)}
-											alt=""
-											className="aspect-video w-full rounded-lg object-cover"
-											width={256}
-											height={144}
-										/>
-									) : (
-										<div className="bg-muted aspect-video w-full rounded-lg" />
-									)}
-									<p className="text-body-xs group-hover:text-primary line-clamp-2 font-semibold">
-										{article.title}
-									</p>
-								</Link>
-							</li>
-						))}
-					</ul>
-				)}
+					{relatedArticles.length === 0 ? (
+						<p className="text-muted-foreground text-body-xs">
+							No other articles yet.
+						</p>
+					) : (
+						<ul className="flex min-h-0 flex-1 flex-col flex-wrap content-start gap-x-8 gap-y-4">
+							{relatedArticles.map((article) => (
+								<li key={article.id} className="w-full">
+									<Link
+										to={`/users/${articlesMatch?.data?.owner.username}/articles/${article.id}`}
+										className="group flex flex-col gap-2"
+									>
+										{article.images[0] ? (
+											<Img
+												src={getArticleImgSrc(article.images[0].objectKey)}
+												alt=""
+												className="aspect-video w-full rounded-lg object-cover"
+												width={256}
+												height={144}
+											/>
+										) : (
+											<div className="bg-muted aspect-video w-full rounded-lg" />
+										)}
+										<p className="text-body-xs group-hover:text-primary line-clamp-2 font-semibold">
+											{article.title}
+										</p>
+									</Link>
+								</li>
+							))}
+						</ul>
+					)}
+				</div>
 			</aside>
 		</div>
 	)
