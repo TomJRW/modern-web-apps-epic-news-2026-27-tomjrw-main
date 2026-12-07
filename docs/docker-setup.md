@@ -65,7 +65,7 @@ The database is filled from `prisma/seed.ts` on first start:
 - **Articles** - 48 published articles (12 Transformers news stories plus
   36 archive guides and opinion pieces, across toys, media and games) with
   their images, plus 1 article from the editor that is still **waiting for
-  approval**. The homepage shows 9 at a time and loads more as you scroll
+  approval**. The homepage shows 13 to start and loads 10 more each time you scroll down
 - **Comments** - 52 comments in 18 threads across the articles: replies
   between the admin, editor, reader and community members, plus a few still
   **waiting for approval** and one rejected. Each login has something in

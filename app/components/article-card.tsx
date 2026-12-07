@@ -34,29 +34,49 @@ function CategoryPill({ category }: { category: string }) {
 	)
 }
 
+function CardImage({
+	article,
+	size,
+}: {
+	article: ArticleCardData
+	size: number
+}) {
+	return (
+		<>
+			{article.images[0] ? (
+				<Img
+					src={getArticleImgSrc(article.images[0].objectKey)}
+					alt={article.images[0].altText ?? ''}
+					className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
+					width={size}
+					height={size}
+				/>
+			) : (
+				<ArticleImageFallback
+					className="absolute inset-0 size-full"
+					pulse={false}
+				/>
+			)}
+			<div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/60 via-45% to-transparent" />
+		</>
+	)
+}
+
+const cardClass =
+	'group border-border/40 hover:border-energon/50 hover:shadow-energon/20 relative flex h-full items-end overflow-hidden rounded-3xl border transition-all duration-300 hover:-translate-y-0.5'
+
 /** A large card for a 2-col/2-row feature slot - image-forward with overlaid text. */
 export function ArticleFeatureCard({ article }: { article: ArticleCardData }) {
 	const byline = `By ${article.owner.name ?? article.owner.username} · ${formatDistanceToNow(new Date(article.createdAt))} ago`
 	return (
 		<Link
 			to={`/users/${article.owner.username}/articles/${article.id}`}
-			className="group border-border/40 hover:border-energon/50 hover:shadow-energon/20 relative flex h-full min-h-[260px] items-end overflow-hidden rounded-3xl border transition-all duration-300 hover:-translate-y-0.5 hover:shadow-2xl"
+			className={`${cardClass} min-h-[260px] hover:shadow-2xl`}
 		>
-			{article.images[0] ? (
-				<Img
-					src={getArticleImgSrc(article.images[0].objectKey)}
-					alt={article.images[0].altText ?? ''}
-					className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
-					width={960}
-					height={960}
-				/>
-			) : (
-				<ArticleImageFallback className="absolute inset-0 size-full" />
-			)}
-			<div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
-			<div className="glass-strong relative m-3 flex flex-col gap-2 rounded-2xl p-4 text-white backdrop-blur-xl">
+			<CardImage article={article} size={960} />
+			<div className="relative flex flex-col gap-2 p-5 text-white">
 				<CategoryPill category={article.category} />
-				<h3 className="text-h5 line-clamp-3 font-bold group-hover:underline">
+				<h3 className="font-display text-h5 line-clamp-3 font-bold group-hover:underline">
 					{article.title}
 				</h3>
 				<p className="text-body-xs text-white/70">{byline}</p>
@@ -65,35 +85,21 @@ export function ArticleFeatureCard({ article }: { article: ArticleCardData }) {
 	)
 }
 
-/** The standard grid card - image on top, text below, same height across a row. */
+/** The standard grid card - the image fills the card and the text sits over it. */
 export function ArticleGridCard({ article }: { article: ArticleCardData }) {
 	const byline = `By ${article.owner.name ?? article.owner.username} · ${formatDistanceToNow(new Date(article.createdAt))} ago`
 	return (
 		<Link
 			to={`/users/${article.owner.username}/articles/${article.id}`}
-			className="group glass hover:border-energon/50 hover:shadow-energon/20 flex h-full flex-col overflow-hidden rounded-3xl backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl"
+			className={`${cardClass} min-h-[240px] hover:shadow-xl`}
 		>
-			<div className="relative">
-				{article.images[0] ? (
-					<Img
-						src={getArticleImgSrc(article.images[0].objectKey)}
-						alt={article.images[0].altText ?? ''}
-						className="aspect-video w-full object-cover transition-transform duration-300 group-hover:scale-105"
-						width={480}
-						height={320}
-					/>
-				) : (
-					<ArticleImageFallback className="aspect-video w-full" pulse={false} />
-				)}
-				<div className="absolute top-3 left-3">
-					<CategoryPill category={article.category} />
-				</div>
-			</div>
-			<div className="flex flex-1 flex-col gap-2 p-4">
-				<h3 className="text-body-sm line-clamp-2 min-h-[2.5rem] leading-snug font-bold group-hover:underline">
+			<CardImage article={article} size={480} />
+			<div className="relative flex flex-col gap-2 p-4 text-white">
+				<CategoryPill category={article.category} />
+				<h3 className="font-display text-body-sm line-clamp-3 leading-snug font-bold group-hover:underline">
 					{article.title}
 				</h3>
-				<p className="text-body-2xs text-muted-foreground mt-auto">{byline}</p>
+				<p className="text-body-2xs text-white/70">{byline}</p>
 			</div>
 		</Link>
 	)

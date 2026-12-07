@@ -24,12 +24,16 @@ export const meta: Route.MetaFunction = () => [
 	},
 ]
 
-const PAGE_SIZE = 9
+// First page: the headline, one large feature card, six small cards beside it
+// and a row of five. Every later page adds two more rows of five.
+const FIRST_PAGE_SIZE = 13
+const NEXT_PAGE_SIZE = 10
 
 export async function loader({ request }: Route.LoaderArgs) {
 	const url = new URL(request.url)
 	const search = url.searchParams.get('search')?.trim() || null
 	const skip = Number(url.searchParams.get('skip') ?? 0)
+	const pageSize = skip === 0 ? FIRST_PAGE_SIZE : NEXT_PAGE_SIZE
 
 	const found = await prisma.article.findMany({
 		// Only admin-approved articles are public.
@@ -45,7 +49,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 		orderBy: { createdAt: 'desc' },
 		skip,
 		// Fetch one extra to know if there's a next page, without a second query.
-		take: PAGE_SIZE + 1,
+		take: pageSize + 1,
 		select: {
 			id: true,
 			title: true,
@@ -58,8 +62,8 @@ export async function loader({ request }: Route.LoaderArgs) {
 	})
 
 	return {
-		articles: found.slice(0, PAGE_SIZE),
-		hasMore: found.length > PAGE_SIZE,
+		articles: found.slice(0, pageSize),
+		hasMore: found.length > pageSize,
 		search,
 	}
 }
@@ -74,10 +78,9 @@ function HomeCta() {
 	let secondary: { to: string; label: string; icon: IconName }
 
 	if (!user) {
-		heading = 'Join the Transformers.Games community'
-		body =
-			'Create a free account to comment, save stories, and get Cybertron news first.'
-		primary = { to: '/signup', label: 'Create an account', icon: 'plus' }
+		heading = 'Have a story to share?'
+		body = 'Sign up to publish articles and join the discussion.'
+		primary = { to: '/signup', label: 'Create an account', icon: 'pencil-2' }
 		secondary = { to: '/login', label: 'Log in', icon: 'lock-open-1' }
 	} else if (canPublish) {
 		heading = `Welcome back, ${user.name ?? user.username}`
@@ -108,21 +111,23 @@ function HomeCta() {
 	}
 
 	return (
-		<div className="glass mb-10 flex flex-col items-start justify-between gap-5 rounded-3xl px-6 py-5 backdrop-blur-xl sm:flex-row sm:items-center">
+		<div className="glass flex flex-col items-start justify-between gap-5 rounded-3xl px-6 py-4 backdrop-blur-xl sm:flex-row sm:items-center">
 			<div>
-				<h2 className="text-body-lg font-bold">{heading}</h2>
+				<h2 className="font-display text-body-md font-bold">{heading}</h2>
 				<p className="text-muted-foreground text-body-sm mt-1">{body}</p>
 			</div>
 			<div className="flex flex-none flex-wrap gap-3">
-				<Button asChild size="lg">
+				<Button asChild className="font-sans tracking-normal normal-case">
 					<Link to={primary.to}>
 						<Icon name={primary.icon}>{primary.label}</Icon>
 					</Link>
 				</Button>
-				<Button asChild variant="secondary" size="lg">
-					<Link to={secondary.to}>
-						<Icon name={secondary.icon}>{secondary.label}</Icon>
-					</Link>
+				<Button
+					asChild
+					variant="secondary"
+					className="font-sans tracking-normal normal-case"
+				>
+					<Link to={secondary.to}>{secondary.label}</Link>
 				</Button>
 			</div>
 		</div>
@@ -208,7 +213,7 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 						to={`/users/${headline.owner.username}/articles/${headline.id}`}
 						className="group border-border/40 hover:border-energon/50 relative mb-10 block overflow-hidden rounded-3xl border shadow-2xl shadow-black/30 transition-all duration-300"
 					>
-						<div className="relative h-[420px] overflow-hidden sm:h-[480px] md:h-[560px]">
+						<div className="relative h-[400px] overflow-hidden sm:h-[440px] md:h-[480px]">
 							{headline.images[0] ? (
 								<Img
 									src={getArticleImgSrc(headline.images[0].objectKey)}
@@ -232,7 +237,7 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 							<div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
 						</div>
 
-						<div className="glass-strong absolute inset-x-4 bottom-4 flex max-w-xl flex-col gap-3 rounded-3xl p-6 text-white backdrop-blur-2xl sm:inset-x-6 sm:bottom-6 md:p-8">
+						<div className="glass-strong absolute inset-x-4 bottom-4 flex max-w-lg flex-col gap-3 rounded-3xl p-6 text-white backdrop-blur-2xl sm:inset-x-6 sm:bottom-6">
 							<div className="flex flex-wrap items-center gap-2">
 								<span className="bg-primary/90 text-primary-foreground font-display text-body-2xs w-fit rounded-full px-3 py-1 font-bold tracking-wide uppercase">
 									Featured Story
@@ -243,7 +248,7 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 									</span>
 								) : null}
 							</div>
-							<h2 className="text-h4 sm:text-h2 md:text-h1 font-bold group-hover:underline">
+							<h2 className="font-display text-h4 sm:text-h3 md:text-h2 font-bold group-hover:underline">
 								{headline.title}
 							</h2>
 							<p className="line-clamp-2 text-white/70 sm:line-clamp-3">
@@ -306,7 +311,9 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 
 			<ul className="grid gap-6 sm:grid-cols-2 lg:auto-rows-[240px] lg:grid-cols-5">
 				{rest.map((article, i) => {
-					const isFeature = i % 7 === 0
+					// Only the first card gets the large 2x2 slot; everything after
+					// it flows in rows of five.
+					const isFeature = i === 0
 
 					if (isFeature) {
 						return (

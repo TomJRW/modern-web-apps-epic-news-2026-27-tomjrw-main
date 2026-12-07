@@ -486,5 +486,65 @@
   "./tests/fixtures/images/tests/fixtures/images/transformers/card-05-jpg-w-64-h-64-fit-base.avif": {
     "size": 1641,
     "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-07-jpg-w-64-h-64-fit-base.avif": {
+    "size": 1684,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-06-jpg-w-64-h-64-fit-base.avif": {
+    "size": 1610,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/blokees-4-jpg-w-480-h-480-fit-base.avif": {
+    "size": 20258,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/nautica-01-jpg-w-480-h-480-fit-base.avif": {
+    "size": 20759,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-07-jpg-w-480-h-480-fit-base.avif": {
+    "size": 22047,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-03-jpg-w-480-h-480-fit-base.avif": {
+    "size": 20336,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/decepticons-attack-jpg-w-480-h-480-fit-base.avif": {
+    "size": 17631,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-05-jpg-w-480-h-480-fit-base.avif": {
+    "size": 21664,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/movie-stream-jpg-w-480-h-480-fit-base.avif": {
+    "size": 15603,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/blokees-1-jpg-w-480-h-480-fit-base.avif": {
+    "size": 33986,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-01-jpg-w-480-h-480-fit-base.avif": {
+    "size": 29810,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/eternal-war-04-jpg-w-480-h-480-fit-base.avif": {
+    "size": 40464,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/blokees-2-jpg-w-480-h-480-fit-base.avif": {
+    "size": 20503,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/eternal-war-06-jpg-w-480-h-480-fit-base.avif": {
+    "size": 33521,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/eternal-war-05-jpg-w-480-h-480-fit-base.avif": {
+    "size": 37595,
+    "contentType": "image/avif"
   }
 }
