@@ -470,5 +470,21 @@
   "./tests/fixtures/images/tests/fixtures/images/transformers/blokees-2-jpg-w-640-h-360-fit-base.avif": {
     "size": 19391,
     "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/public/img/user-png-w-64-h-64-fit-base.avif": {
+    "size": 749,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-04-jpg-w-64-h-64-fit-base.avif": {
+    "size": 1636,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-02-jpg-w-64-h-64-fit-base.avif": {
+    "size": 1685,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/card-05-jpg-w-64-h-64-fit-base.avif": {
+    "size": 1641,
+    "contentType": "image/avif"
   }
 }
