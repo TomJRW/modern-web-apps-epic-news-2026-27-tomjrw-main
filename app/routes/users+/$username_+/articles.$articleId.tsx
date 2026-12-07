@@ -13,6 +13,10 @@ import { Button } from '#app/components/ui/button.tsx'
 import { Icon } from '#app/components/ui/icon.tsx'
 import { StatusButton } from '#app/components/ui/status-button.tsx'
 import { Textarea } from '#app/components/ui/textarea.tsx'
+import {
+	articleStatusClasses,
+	articleStatusLabels,
+} from '#app/utils/article-status.ts'
 import { getUserId, requireUserId } from '#app/utils/auth.server.ts'
 import { validateCSRF } from '#app/utils/csrf.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
@@ -20,12 +24,9 @@ import {
 	cn,
 	getArticleImgSrc,
 	getDomainUrl,
+	getUserImgSrc,
 	useIsPending,
 } from '#app/utils/misc.tsx'
-import {
-	articleStatusClasses,
-	articleStatusLabels,
-} from '#app/utils/article-status.ts'
 import {
 	requireUserWithPermission,
 	userIdHasPermission,
@@ -96,7 +97,13 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 			status: true,
 			createdAt: true,
 			authorId: true,
-			author: { select: { username: true, name: true } },
+			author: {
+				select: {
+					username: true,
+					name: true,
+					image: { select: { objectKey: true } },
+				},
+			},
 			replies: {
 				where: { status: 'APPROVED' },
 				orderBy: { createdAt: 'asc' },
@@ -104,7 +111,13 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 					id: true,
 					content: true,
 					createdAt: true,
-					author: { select: { username: true, name: true } },
+					author: {
+						select: {
+							username: true,
+							name: true,
+							image: { select: { objectKey: true } },
+						},
+					},
 				},
 			},
 		},
@@ -305,7 +318,6 @@ export default function ArticleRoute({
 				<CommentsSection
 					articleId={loaderData.article.id}
 					comments={loaderData.comments}
-					viewerId={loaderData.viewerId}
 					canComment={userHasPermission(user, 'create:comment:own')}
 					actionData={actionData}
 				/>
@@ -386,46 +398,77 @@ export function DeleteArticle({
 
 type Comments = Route.ComponentProps['loaderData']['comments']
 
-function statusLabel(status: string) {
-	if (status === 'PENDING') return 'Awaiting approval'
-	if (status === 'REJECTED') return 'Not approved'
-	return null
+const commentStatusLabels: Record<string, string> = {
+	PENDING: 'Awaiting approval',
+	APPROVED: 'Live',
+	REJECTED: 'Not approved',
 }
 
 function CommentsSection({
 	articleId,
 	comments,
-	viewerId,
 	canComment,
 	actionData,
 }: {
 	articleId: string
 	comments: Comments
-	viewerId: string | null
 	canComment: boolean
 	actionData: Route.ComponentProps['actionData'] | undefined
 }) {
+	const total = comments.reduce((sum, c) => sum + 1 + c.replies.length, 0)
 	return (
 		<div id="comments" className="border-border scroll-mt-28 border-t pt-8">
-			<h3 className="text-h5 mb-4">Comments</h3>
-			<ul className="flex flex-col gap-6">
+			<div className="mb-5 flex items-center gap-3">
+				<h3 className="text-h5">Comments</h3>
+				<span className="glass text-muted-foreground text-body-2xs rounded-full px-2.5 py-0.5 font-bold">
+					{total}
+				</span>
+			</div>
+
+			{canComment ? (
+				<div className="glass mb-6 rounded-2xl p-4 backdrop-blur-xl">
+					<p className="text-body-xs mb-2 font-bold">Add a comment</p>
+					<CommentForm
+						articleId={articleId}
+						actionData={actionData}
+						placeholder="Share your thoughts..."
+						submitLabel="Post comment"
+					/>
+				</div>
+			) : (
+				<p className="glass text-muted-foreground mb-6 rounded-2xl p-4 text-sm backdrop-blur-xl">
+					<Link className="text-foreground underline" to="/login">
+						Log in
+					</Link>{' '}
+					to leave a comment.
+				</p>
+			)}
+
+			<ul className="flex flex-col gap-4">
 				{comments.map((comment) => (
-					<li key={comment.id}>
-						<Comment comment={comment} viewerId={viewerId} />
+					<li key={comment.id} className="flex flex-col gap-3">
+						<Comment comment={comment} />
 						{comment.replies.map((reply) => (
-							<div key={reply.id} className="mt-3 ml-8">
-								<Comment comment={reply} viewerId={viewerId} />
+							<div key={reply.id} className="ml-11">
+								<Comment comment={{ ...reply, status: 'APPROVED' }} />
 							</div>
 						))}
 						{canComment && comment.status === 'APPROVED' ? (
-							<div className="mt-3 ml-8">
-								<CommentForm
-									articleId={articleId}
-									parentId={comment.id}
-									actionData={actionData}
-									label="Reply"
-								/>
-							</div>
+							<details className="group ml-11">
+								<summary className="text-muted-foreground hover:text-energon text-body-2xs flex w-fit cursor-pointer list-none items-center gap-1.5 font-bold [&::-webkit-details-marker]:hidden">
+									<Icon name="pencil-2" />
+									Reply
+								</summary>
+								<div className="glass mt-2 rounded-2xl p-3 backdrop-blur-xl">
+									<CommentForm
+										articleId={articleId}
+										parentId={comment.id}
+										actionData={actionData}
+										placeholder={`Reply to ${comment.author.name ?? comment.author.username}...`}
+										submitLabel="Post reply"
+									/>
+								</div>
+							</details>
 						) : null}
 					</li>
 				))}
@@ -435,59 +478,67 @@ function CommentsSection({
 					</li>
 				) : null}
 			</ul>
-			{canComment ? (
-				<div className="mt-6">
-					<CommentForm
-						articleId={articleId}
-						actionData={actionData}
-						label="Add a comment"
-					/>
-				</div>
-			) : (
-				<p className="text-muted-foreground mt-6 text-sm">
-					<Link className="underline" to="/login">
-						Log in
-					</Link>{' '}
-					to leave a comment.
-				</p>
-			)}
 		</div>
 	)
 }
 
 function Comment({
 	comment,
-	viewerId,
 }: {
 	comment: {
 		id: string
 		content: string
-		authorId?: string
-		status?: string
+		status: string
 		createdAt: string | Date
-		author: { username: string; name: string | null }
+		author: {
+			username: string
+			name: string | null
+			image: { objectKey: string } | null
+		}
 	}
-	viewerId: string | null
 }) {
-	const label = comment.status ? statusLabel(comment.status) : null
-	const isMine = comment.authorId === viewerId
+	const displayName = comment.author.name ?? comment.author.username
 	return (
-		<div className="glass rounded-2xl p-4 backdrop-blur-xl">
-			<div className="flex items-center justify-between gap-2">
-				<Link
-					to={`/users/${comment.author.username}`}
-					className="text-body-xs font-bold"
-				>
-					{comment.author.name ?? comment.author.username}
-				</Link>
-				<span className="text-muted-foreground text-body-2xs flex items-center gap-2">
-					{formatDistanceToNow(new Date(comment.createdAt))} ago
-					{label && isMine ? (
-						<span className="text-foreground-destructive">{label}</span>
-					) : null}
-				</span>
+		<div className="flex items-start gap-3">
+			<Link to={`/users/${comment.author.username}`} className="mt-1 flex-none">
+				{comment.author.image ? (
+					<Img
+						src={getUserImgSrc(comment.author.image?.objectKey)}
+						alt={displayName}
+						className="bg-muted size-8 rounded-full object-cover"
+						width={64}
+						height={64}
+					/>
+				) : (
+					<span className="bg-primary/25 text-primary font-display flex size-8 items-center justify-center rounded-full text-sm font-bold uppercase">
+						{displayName.charAt(0)}
+					</span>
+				)}
+			</Link>
+			<div className="glass min-w-0 flex-1 rounded-2xl px-4 py-3 backdrop-blur-xl">
+				<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+					<Link
+						to={`/users/${comment.author.username}`}
+						className="text-body-xs font-bold hover:underline"
+					>
+						{displayName}
+					</Link>
+					<span className="text-muted-foreground text-body-2xs">
+						{formatDistanceToNow(new Date(comment.createdAt))} ago
+					</span>
+					<span
+						className={cn(
+							'rounded-full px-2 py-0.5 text-[12px] leading-4 font-semibold',
+							articleStatusClasses[comment.status],
+						)}
+					>
+						{commentStatusLabels[comment.status] ?? comment.status}
+					</span>
+				</div>
+				<p className="mt-1.5 text-sm whitespace-break-spaces">
+					{comment.content}
+				</p>
 			</div>
-			<p className="text-sm whitespace-break-spaces">{comment.content}</p>
 		</div>
 	)
 }
@@ -496,12 +547,14 @@ function CommentForm({
 	articleId,
 	parentId,
 	actionData,
-	label,
+	placeholder,
+	submitLabel,
 }: {
 	articleId: string
 	parentId?: string
 	actionData: Route.ComponentProps['actionData'] | undefined
-	label: string
+	placeholder: string
+	submitLabel: string
 }) {
 	const isPending = useIsPending()
 	const [form, fields] = useForm<z.infer<typeof CommentFormSchema>>({
@@ -510,7 +563,7 @@ function CommentForm({
 	})
 
 	return (
-		<Form method="POST" {...getFormProps(form)} className="flex flex-col gap-2">
+		<Form method="POST" {...getFormProps(form)} className="flex flex-col gap-3">
 			<AuthenticityTokenInput />
 			<input type="hidden" name="articleId" value={articleId} />
 			{parentId ? (
@@ -518,23 +571,24 @@ function CommentForm({
 			) : null}
 			<Textarea
 				{...getTextareaProps(fields.content)}
-				placeholder={label}
-				aria-label={label}
+				placeholder={placeholder}
+				aria-label={submitLabel}
 				rows={parentId ? 2 : 3}
 			/>
-			<div>
+			<ErrorList errors={fields.content?.errors} id={fields.content?.errorId} />
+			<ErrorList errors={form.errors} id={form.errorId} />
+			<div className="flex justify-end">
 				<StatusButton
 					type="submit"
 					name="intent"
 					value="create-comment"
+					className="font-sans tracking-normal normal-case"
 					status={isPending ? 'pending' : (form.status ?? 'idle')}
 					disabled={isPending}
 				>
-					{label}
+					{submitLabel}
 				</StatusButton>
 			</div>
-			<ErrorList errors={fields.content?.errors} id={fields.content?.errorId} />
-			<ErrorList errors={form.errors} id={form.errorId} />
 		</Form>
 	)
 }
