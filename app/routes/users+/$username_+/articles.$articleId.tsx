@@ -18,6 +18,7 @@ import {
 	articleStatusLabels,
 } from '#app/utils/article-status.ts'
 import { getUserId, requireUserId } from '#app/utils/auth.server.ts'
+import { getCategory } from '#app/utils/categories.ts'
 import { validateCSRF } from '#app/utils/csrf.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
 import {
@@ -52,7 +53,15 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 			content: true,
 			ownerId: true,
 			status: true,
-			updatedAt: true,
+			category: true,
+			createdAt: true,
+			owner: {
+				select: {
+					username: true,
+					name: true,
+					image: { select: { objectKey: true } },
+				},
+			},
 			images: {
 				select: {
 					altText: true,
@@ -74,7 +83,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 		invariantResponse(canSee, 'Not found', { status: 404 })
 	}
 
-	const date = new Date(article.updatedAt)
+	const date = new Date(article.createdAt)
 	const timeAgo = formatDistanceToNow(date)
 
 	// Anyone can see approved comments. If you're logged in, you can also
@@ -213,6 +222,9 @@ export default function ArticleRoute({
 	const canEdit = canDelete || isOwner
 
 	const sections = splitIntoSections(loaderData.article.content)
+	const category = getCategory(loaderData.article.category)
+	const owner = loaderData.article.owner
+	const ownerName = owner.name ?? owner.username
 
 	const articlesMatch = matches.find(
 		(m) => m.id === 'routes/users+/$username_+/articles',
@@ -222,41 +234,7 @@ export default function ArticleRoute({
 	)
 
 	return (
-		<div className="grid gap-8 lg:grid-cols-[200px_1fr_280px]">
-			<nav
-				aria-label="Contents"
-				className="text-body-xs hidden flex-col gap-2 self-start lg:sticky lg:top-28 lg:flex"
-			>
-				<p className="text-muted-foreground font-bold tracking-wide uppercase">
-					Contents
-				</p>
-				<a href="#article-title" className="text-foreground hover:text-primary">
-					Article
-				</a>
-				{loaderData.article.images.length > 0 ? (
-					<a href="#gallery" className="text-foreground hover:text-primary">
-						Gallery
-					</a>
-				) : null}
-				{sections.length > 1
-					? sections.map((_, i) => (
-							<a
-								key={i}
-								href={`#section-${i}`}
-								className="text-muted-foreground hover:text-primary"
-							>
-								Part {i + 1}
-							</a>
-						))
-					: null}
-				<a
-					href="#comments"
-					className="text-muted-foreground hover:text-primary"
-				>
-					Comments
-				</a>
-			</nav>
-
+		<div className="grid gap-8 lg:grid-cols-[1fr_280px]">
 			<article
 				aria-labelledby="article-title"
 				className="flex min-w-0 flex-col gap-6"
@@ -273,35 +251,60 @@ export default function ArticleRoute({
 						only visible to its author and to admins until an admin approves it.
 					</p>
 				) : null}
-				<ArticleGallery images={loaderData.article.images} />
 
-				<div className="flex flex-wrap items-start justify-between gap-4">
-					<div>
-						<h2 id="article-title" className="text-h3 md:text-h2 scroll-mt-28">
-							{loaderData.article.title}
-						</h2>
-						<p className="text-muted-foreground text-body-xs mt-2">
-							<Icon name="clock" className="mr-1 scale-90">
-								{loaderData.timeAgo} ago
-							</Icon>
-						</p>
-					</div>
-					{canEdit ? (
-						<div className="flex gap-2">
-							<Button asChild variant="secondary" size="sm">
-								<Link to="edit">
-									<Icon name="pencil-1">Edit</Icon>
+				<header className="flex flex-col gap-4">
+					<nav
+						aria-label="Breadcrumb"
+						className="text-muted-foreground text-body-2xs flex items-center gap-2"
+					>
+						<Link to="/" className="hover:text-foreground">
+							Home
+						</Link>
+						{category ? (
+							<>
+								<span aria-hidden>/</span>
+								<Link
+									to={`/${category.slug}`}
+									className="glass text-energon hover:border-energon/50 font-display rounded-full px-3 py-1 font-bold tracking-wide uppercase backdrop-blur-xl transition-colors"
+								>
+									{category.label}
 								</Link>
-							</Button>
-							{canDelete ? (
-								<DeleteArticle
-									id={loaderData.article.id}
-									actionData={actionData}
+							</>
+						) : null}
+					</nav>
+					<h2
+						id="article-title"
+						className="font-display text-h3 md:text-h2 scroll-mt-28"
+					>
+						{loaderData.article.title}
+					</h2>
+					<div className="text-body-xs flex flex-wrap items-center gap-2">
+						<Link
+							to={`/users/${owner.username}`}
+							className="flex items-center gap-2 font-bold hover:underline"
+						>
+							{owner.image ? (
+								<Img
+									src={getUserImgSrc(owner.image.objectKey)}
+									alt=""
+									className="bg-muted size-7 rounded-full object-cover"
+									width={64}
+									height={64}
 								/>
-							) : null}
-						</div>
-					) : null}
-				</div>
+							) : (
+								<span className="bg-primary/25 text-primary font-display flex size-7 items-center justify-center rounded-full font-bold uppercase">
+									{ownerName.charAt(0)}
+								</span>
+							)}
+							{ownerName}
+						</Link>
+						<span className="text-muted-foreground">
+							· Published {loaderData.timeAgo} ago
+						</span>
+					</div>
+				</header>
+
+				<ArticleGallery images={loaderData.article.images} />
 
 				<div className="text-body-sm md:text-body-md flex flex-col gap-6 leading-relaxed">
 					{sections.map((section, i) => (
@@ -314,6 +317,22 @@ export default function ArticleRoute({
 						</p>
 					))}
 				</div>
+
+				{canEdit ? (
+					<div className="flex gap-2">
+						<Button asChild variant="secondary" size="sm">
+							<Link to="edit">
+								<Icon name="pencil-1">Edit</Icon>
+							</Link>
+						</Button>
+						{canDelete ? (
+							<DeleteArticle
+								id={loaderData.article.id}
+								actionData={actionData}
+							/>
+						) : null}
+					</div>
+				) : null}
 
 				<CommentsSection
 					articleId={loaderData.article.id}
