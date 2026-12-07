@@ -28,12 +28,18 @@ export const meta: Route.MetaFunction = () => [
 // and a row of five. Every later page adds two more rows of five.
 const FIRST_PAGE_SIZE = 13
 const NEXT_PAGE_SIZE = 10
+// Search results are a plain four-column grid, so they load in threes of rows.
+const SEARCH_PAGE_SIZE = 12
 
 export async function loader({ request }: Route.LoaderArgs) {
 	const url = new URL(request.url)
 	const search = url.searchParams.get('search')?.trim() || null
 	const skip = Number(url.searchParams.get('skip') ?? 0)
-	const pageSize = skip === 0 ? FIRST_PAGE_SIZE : NEXT_PAGE_SIZE
+	const pageSize = search
+		? SEARCH_PAGE_SIZE
+		: skip === 0
+			? FIRST_PAGE_SIZE
+			: NEXT_PAGE_SIZE
 
 	const found = await prisma.article.findMany({
 		// Only admin-approved articles are public.
@@ -200,7 +206,7 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 					</p>
 					<Link
 						to="/"
-						className="text-muted-foreground hover:text-foreground text-body-xs underline"
+						className="text-muted-foreground hover:text-foreground text-body-xs"
 					>
 						Clear search
 					</Link>
@@ -309,11 +315,17 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 				</div>
 			) : null}
 
-			<ul className="grid gap-6 sm:grid-cols-2 lg:auto-rows-[240px] lg:grid-cols-5">
+			<ul
+				className={
+					search
+						? 'grid gap-6 sm:grid-cols-2 lg:grid-cols-4'
+						: 'grid gap-6 sm:grid-cols-2 lg:auto-rows-[240px] lg:grid-cols-5'
+				}
+			>
 				{rest.map((article, i) => {
 					// Only the first card gets the large 2x2 slot; everything after
 					// it flows in rows of five.
-					const isFeature = i === 0
+					const isFeature = !search && i === 0
 
 					if (isFeature) {
 						return (

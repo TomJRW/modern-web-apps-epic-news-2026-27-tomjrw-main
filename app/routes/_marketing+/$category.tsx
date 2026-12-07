@@ -36,12 +36,14 @@ export default function CategoryRoute({ loaderData }: Route.ComponentProps) {
 
 	return (
 		<main className="container py-10">
-			<div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+			<div className="mb-8 flex flex-col gap-4">
 				<div className="max-w-xl">
 					<span className="text-energon font-display text-body-2xs font-bold tracking-wide uppercase">
 						Category
 					</span>
-					<h1 className="text-h2 mt-1">{category.label}</h1>
+					<h1 className="font-display text-h2 md:text-h1 mt-1">
+						{category.label}
+					</h1>
 					<p className="text-muted-foreground mt-2">{category.description}</p>
 				</div>
 				<div className="flex flex-wrap gap-2">
@@ -69,7 +71,7 @@ export default function CategoryRoute({ loaderData }: Route.ComponentProps) {
 					</p>
 				</div>
 			) : (
-				<ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+				<ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
 					{articles.map((article) => (
 						<li key={article.id}>
 							<ArticleGridCard article={article} />
