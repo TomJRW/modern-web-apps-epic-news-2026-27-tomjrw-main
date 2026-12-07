@@ -27,9 +27,9 @@ test.describe('Request forgery and injection', () => {
 		})
 		const payload = `"><img src=x onerror=alert(1)><script>alert(2)</script>`
 		await page.goto(`/?search=${encodeURIComponent(payload)}`)
-		await expect(page.getByText(/results? for/)).toContainText(
-			'onerror=alert(1)',
-		)
+		await expect(
+			page.locator('main p', { hasText: /results? for/ }),
+		).toContainText('onerror=alert(1)')
 		expect(await page.locator('img[src="x"]').count()).toBe(0)
 		expect(dialogOpened).toBe(false)
 	})
@@ -39,7 +39,9 @@ test.describe('Request forgery and injection', () => {
 			`/?search=${encodeURIComponent(`' OR 1=1; DROP TABLE Article; --`)}`,
 		)
 		expect(response?.status()).toBe(200)
-		await expect(page.getByText(/results? for/)).toContainText('0 results')
+		await expect(
+			page.locator('main p', { hasText: /results? for/ }),
+		).toContainText('0 results')
 		// The table is still there: the homepage still lists articles.
 		await page.goto('/')
 		expect(

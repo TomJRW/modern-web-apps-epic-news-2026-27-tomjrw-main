@@ -1,11 +1,15 @@
 import { Link } from 'react-router'
 import { Icon } from '#app/components/ui/icon.tsx'
+import { seoMeta } from '#app/utils/seo.ts'
 import { type Route } from './+types/support.ts'
 
-export const meta: Route.MetaFunction = () => [
-	{ title: 'Support | Transformers.Games' },
-	{ name: 'description', content: 'Help with your Transformers.Games account.' },
-]
+export const meta: Route.MetaFunction = ({ matches }) =>
+	seoMeta({
+		title: 'Support',
+		description: 'Help with your Transformers.Games account.',
+		matches,
+		path: '/support',
+	})
 
 const faqs = [
 	{
@@ -38,7 +42,10 @@ export default function SupportRoute() {
 				<p className="text-muted-foreground mt-3">
 					Answers to the most common questions about accounts, comments, and
 					moderation. Still stuck? Reach the team through the{' '}
-					<Link to="/about" className="text-foreground underline underline-offset-2">
+					<Link
+						to="/about"
+						className="text-foreground underline underline-offset-2"
+					>
 						About
 					</Link>{' '}
 					page.

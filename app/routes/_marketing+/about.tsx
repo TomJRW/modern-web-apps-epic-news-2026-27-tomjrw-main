@@ -1,15 +1,17 @@
 import { Link } from 'react-router'
 import { TeamMemberCard } from '#app/components/team-member-card.tsx'
 import { prisma } from '#app/utils/db.server.ts'
+import { seoMeta } from '#app/utils/seo.ts'
 import { type Route } from './+types/about.ts'
 
-export const meta: Route.MetaFunction = () => [
-	{ title: 'About | Transformers.Games' },
-	{
-		name: 'description',
-		content: 'Who writes and moderates Transformers.Games.',
-	},
-]
+export const meta: Route.MetaFunction = ({ matches }) =>
+	seoMeta({
+		title: 'About',
+		description:
+			'Who writes and moderates Transformers.Games - a community news hub for Transformers toys, media and games.',
+		matches,
+		path: '/about',
+	})
 
 export async function loader() {
 	const members = await prisma.user.findMany({

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// Safeguard suite: security, input-validation and performance checks that run
+// Safeguard suite: security, input-validation, SEO and performance checks that run
 // against an already-running copy of the site (local dev, Docker or staging).
 // It never starts or seeds anything itself and only makes requests that the
 // app is expected to refuse, so it is safe to point at any environment.
@@ -37,11 +37,16 @@ export default defineConfig({
 			use: { ...devices['Desktop Chrome'] },
 		},
 		{
+			name: 'seo',
+			testMatch: /seo\..*\.test\.ts/,
+			use: { ...devices['Desktop Chrome'] },
+		},
+		{
 			// Timing checks run on their own, one at a time, so the other
 			// projects' traffic doesn't skew the numbers.
 			name: 'performance',
 			testMatch: /performance\..*\.test\.ts/,
-			dependencies: ['security', 'validation'],
+			dependencies: ['security', 'validation', 'seo'],
 			fullyParallel: false,
 			use: { ...devices['Desktop Chrome'] },
 		},

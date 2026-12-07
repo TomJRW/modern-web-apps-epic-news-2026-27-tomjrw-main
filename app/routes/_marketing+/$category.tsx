@@ -8,6 +8,7 @@ import {
 	isCategorySlug,
 } from '#app/utils/categories.ts'
 import { prisma } from '#app/utils/db.server.ts'
+import { seoMeta } from '#app/utils/seo.ts'
 import { type Route } from './+types/$category.ts'
 
 export async function loader({ params }: Route.LoaderArgs) {
@@ -83,12 +84,14 @@ export default function CategoryRoute({ loaderData }: Route.ComponentProps) {
 	)
 }
 
-export const meta: Route.MetaFunction = ({ data }) => {
+export const meta: Route.MetaFunction = ({ data, matches }) => {
 	if (!data) return [{ title: 'Transformers.Games' }]
-	return [
-		{ title: `${data.category.label} | Transformers.Games` },
-		{ name: 'description', content: data.category.description },
-	]
+	return seoMeta({
+		title: `Transformers ${data.category.label} News`,
+		description: data.category.description,
+		matches,
+		path: `/${data.category.slug}`,
+	})
 }
 
 // Unknown slugs (e.g. /nope) 404 here; render the shared not-found message

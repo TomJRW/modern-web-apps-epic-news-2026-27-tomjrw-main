@@ -173,7 +173,8 @@ once and clone again.
 - 🗺️ [`docs/design.md`](docs/design.md) — the design decisions behind the look and layout.
 - 🐳 [`docs/docker-setup.md`](docs/docker-setup.md) — run the site with Docker, with all articles and logins ready.
 - 🔐 [`docs/roles-and-sso-proof.md`](docs/roles-and-sso-proof.md) — proof of the admin / editor / user roles and single sign-on working.
-- 🛡️ [`docs/ai-safeguards.md`](docs/ai-safeguards.md) — the security, validation and performance test suite that checks AI-written code (`npm run test:safeguards`).
+- 🛡️ [`docs/ai-safeguards.md`](docs/ai-safeguards.md) — the security, validation, SEO and performance test suite that checks AI-written code (`npm run test:safeguards`).
+- ✅ [`TODO.md`](TODO.md) — what is left before going live (real single sign-on, etc.).
 - 📓 [`docs/devlog.md`](docs/devlog.md) — a running log of what was built and why, with more diagrams.
 
 ## Credits

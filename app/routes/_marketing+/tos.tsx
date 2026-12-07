@@ -1,9 +1,13 @@
+import { seoMeta } from '#app/utils/seo.ts'
 import { type Route } from './+types/tos.ts'
 
-export const meta: Route.MetaFunction = () => [
-	{ title: 'Terms of Service | Transformers.Games' },
-	{ name: 'description', content: 'The rules for using Transformers.Games.' },
-]
+export const meta: Route.MetaFunction = ({ matches }) =>
+	seoMeta({
+		title: 'Terms of Service',
+		description: 'The rules for using Transformers.Games.',
+		matches,
+		path: '/tos',
+	})
 
 const sections = [
 	{
@@ -34,8 +38,8 @@ export default function TermsOfServiceRoute() {
 			<div className="mb-10 max-w-2xl">
 				<h1 className="text-h2">Terms of Service</h1>
 				<p className="text-muted-foreground mt-3">
-					The short version: be respectful, your content stays yours, and
-					this is a fan project with no official ties to Hasbro.
+					The short version: be respectful, your content stays yours, and this
+					is a fan project with no official ties to Hasbro.
 				</p>
 			</div>
 

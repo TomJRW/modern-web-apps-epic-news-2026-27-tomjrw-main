@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
-/* Inter, JetBrains Mono and Rajdhani are loaded via <link> in app/utils/providers/rootLinkElements.ts */
+/* Inter and Rajdhani are loaded via <link> in app/utils/providers/rootLinkElements.ts */
 
 @custom-variant dark (&:is(.dark *));
 
@@ -134,9 +134,7 @@
 }
 
 @theme {
-	--font-mono:
-		'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-		monospace;
+	--font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 	--text-mega: 5rem;
 	--text-mega--line-height: 5.25rem;
 	--text-mega--font-weight: 700;

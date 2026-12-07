@@ -2,7 +2,7 @@
 
 Much of this site was written with an AI coding assistant. This page shows
 the checks that stand between "the AI wrote it" and "it is safe to run": a
-test suite that attacks, misuses and times the running site, and fails loudly
+test suite that attacks, misuses, inspects and times the running site, and fails loudly
 when a safeguard is missing.
 
 The rule behind it: **AI output is treated as untrusted until a test that a
@@ -21,7 +21,7 @@ SAFEGUARDS_BASE_URL=http://localhost:3500 npm run test:safeguards
 Use `http://localhost:3000` (the default) for `npm run dev`. The first time,
 run `npx playwright install chromium`.
 
-It finishes in under a minute and writes three things to `safeguards-report/`:
+It finishes in about half a minute and writes three things to `safeguards-report/`:
 
 | File | What it is |
 |---|---|
@@ -36,7 +36,7 @@ The suite only reads pages and sends requests the site is supposed to refuse.
 It does not create, change or delete any content, so it is safe to point at
 any copy of the site that has the demo accounts.
 
-## What it checks (51 checks)
+## What it checks (64 checks)
 
 ### Security - 25 checks
 
@@ -61,6 +61,17 @@ any copy of the site that has the demo accounts.
 | Bad data saved | Empty comment, 2,001-character comment (sent past the browser's own check, so the server has to refuse it), empty article, invalid signup email, illegal username characters |
 | Crashes from odd URLs | `?skip=` with letters, negatives, huge numbers, a null byte and SQL; a 4,000-character search |
 | Error pages that leak internals | Unknown category, user and article must give a clean 404 with no stack trace |
+
+### Search engines (SEO) - 13 checks
+
+| Risk | What the test does |
+|---|---|
+| Pages search engines can't describe | Every public page must have a title (65 characters at most), a description (160 at most), a canonical link, exactly one main heading and a language |
+| Duplicate listings | Titles and descriptions must be different on every page |
+| Poor link previews | An article must carry preview tags (title, description, image, address) and `NewsArticle` structured data matching the page |
+| Unreadable images | No image without alt text |
+| Private or junk pages indexed | Search results, login and signup must be marked "noindex"; the sitemap must list published articles and no admin, account or placeholder pages; `robots.txt` must block admin and account pages |
+| Slow first paint | The homepage's main image must be loaded first, not lazily |
 
 ### Performance - 11 checks
 

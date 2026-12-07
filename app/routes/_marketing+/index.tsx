@@ -12,17 +12,42 @@ import { Icon, type IconName } from '#app/components/ui/icon.tsx'
 import { CATEGORIES, getCategory } from '#app/utils/categories.ts'
 import { prisma } from '#app/utils/db.server.ts'
 import { getArticleImgSrc } from '#app/utils/misc.tsx'
+import { getOrigin, seoMeta, SITE_NAME } from '#app/utils/seo.ts'
 import { userHasPermission, useOptionalUser } from '#app/utils/user.ts'
 import { type Route } from './+types/index.ts'
 
-export const meta: Route.MetaFunction = () => [
-	{ title: 'Transformers.Games - Trending across Toys, Media & Games' },
-	{
-		name: 'description',
-		content:
+export const meta: Route.MetaFunction = ({ data, matches }) => {
+	if (data?.search) {
+		// Search result pages are endless variations of the same content, so
+		// they are kept out of search engines.
+		return seoMeta({
+			title: `Search: ${data.search}`,
+			description: `Transformers.Games articles matching "${data.search}".`,
+			matches,
+			path: '/',
+			noIndex: true,
+		})
+	}
+	const origin = getOrigin(matches)
+	return seoMeta({
+		title: 'Transformers.Games - Trending across Toys, Media & Games',
+		description:
 			'The best Transformers stories right now, pulled from every category - toys, media, and games.',
-	},
-]
+		matches,
+		path: '/',
+		jsonLd: {
+			'@context': 'https://schema.org',
+			'@type': 'WebSite',
+			name: SITE_NAME,
+			url: origin,
+			potentialAction: {
+				'@type': 'SearchAction',
+				target: `${origin}/?search={search_term_string}`,
+				'query-input': 'required name=search_term_string',
+			},
+		},
+	})
+}
 
 // First page: the headline, one large feature card, six small cards beside it
 // and a row of five. Every later page adds two more rows of five.
@@ -74,8 +99,16 @@ export async function loader({ request }: Route.LoaderArgs) {
 		},
 	})
 
+	// Only the headline story shows any body text, and only a few lines of
+	// it - so don't send every article's full text to the browser.
+	const articles = found.slice(0, pageSize).map((article, index) => ({
+		...article,
+		content:
+			skip === 0 && !search && index === 0 ? article.content.slice(0, 320) : '',
+	}))
+
 	return {
-		articles: found.slice(0, pageSize),
+		articles,
 		hasMore: found.length > pageSize,
 		search,
 	}
@@ -202,6 +235,11 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 
 	return (
 		<main className="container py-10">
+			<h1 className="sr-only">
+				{search
+					? `Search results for "${search}"`
+					: 'Transformers.Games - Transformers toys, media and games news'}
+			</h1>
 			{search ? (
 				<div className="glass mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 backdrop-blur-xl">
 					<p className="text-body-xs flex items-center gap-2">
@@ -234,6 +272,9 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 									className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105"
 									width={1600}
 									height={900}
+									// The headline image is the largest thing on screen:
+									// load it first instead of lazily.
+									isAboveFold
 								/>
 							) : (
 								<ArticleImageFallback className="absolute inset-0 size-full" />

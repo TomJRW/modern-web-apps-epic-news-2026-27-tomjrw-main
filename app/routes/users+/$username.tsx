@@ -12,6 +12,7 @@ import { Button } from '#app/components/ui/button.tsx'
 import { Icon } from '#app/components/ui/icon.tsx'
 import { prisma } from '#app/utils/db.server.ts'
 import { getArticleImgSrc, getUserImgSrc } from '#app/utils/misc.tsx'
+import { seoMeta } from '#app/utils/seo.ts'
 import { useOptionalUser, userHasPermission } from '#app/utils/user.ts'
 import { type Route } from './+types/$username.ts'
 
@@ -270,15 +271,23 @@ export default function ProfileRoute() {
 	)
 }
 
-export const meta: Route.MetaFunction = ({ data, params }) => {
-	const displayName = data?.user.name ?? params.username
-	return [
-		{ title: `${displayName} | Transformers.Games` },
-		{
-			name: 'description',
-			content: `Profile of ${displayName} on Transformers.Games`,
-		},
-	]
+export const meta: Route.MetaFunction = ({ data, params, matches }) => {
+	if (!data) return [{ title: 'User not found | Transformers.Games' }]
+	const { user } = data
+	const displayName = user.name ?? user.username
+	const role = user.title ? `${displayName}, ${user.title}` : displayName
+	return seoMeta({
+		title: displayName,
+		description: user.bio
+			? `${role} at Transformers.Games. ${user.bio}`
+			: `${role} on Transformers.Games - articles and comments.`,
+		matches,
+		path: `/users/${params.username}`,
+		image: user.image ? getUserImgSrc(user.image.objectKey) : undefined,
+		type: 'profile',
+		// Profiles with nothing published add no value to a search engine.
+		noIndex: user.articles.length === 0,
+	})
 }
 
 export function ErrorBoundary() {

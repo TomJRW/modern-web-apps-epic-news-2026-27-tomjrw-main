@@ -304,7 +304,16 @@ function PasskeyLogin({
 }
 
 export const meta: Route.MetaFunction = () => {
-	return [{ title: 'Login to Transformers.Games' }]
+	return [
+		{ title: 'Log in | Transformers.Games' },
+		{
+			name: 'description',
+			content:
+				'Log in to Transformers.Games to comment and manage your account.',
+		},
+		// Account pages have nothing for a search engine to index.
+		{ name: 'robots', content: 'noindex, follow' },
+	]
 }
 
 export function ErrorBoundary() {

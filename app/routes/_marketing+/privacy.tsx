@@ -1,9 +1,13 @@
+import { seoMeta } from '#app/utils/seo.ts'
 import { type Route } from './+types/privacy.ts'
 
-export const meta: Route.MetaFunction = () => [
-	{ title: 'Privacy Policy | Transformers.Games' },
-	{ name: 'description', content: 'What Transformers.Games stores and why.' },
-]
+export const meta: Route.MetaFunction = ({ matches }) =>
+	seoMeta({
+		title: 'Privacy Policy',
+		description: 'What Transformers.Games stores and why.',
+		matches,
+		path: '/privacy',
+	})
 
 const sections = [
 	{
@@ -34,8 +38,8 @@ export default function PrivacyRoute() {
 			<div className="mb-10 max-w-2xl">
 				<h1 className="text-h2">Privacy Policy</h1>
 				<p className="text-muted-foreground mt-3">
-					Transformers.Games is a small community project. This page explains, in
-					plain language, what we store about you and why.
+					Transformers.Games is a small community project. This page explains,
+					in plain language, what we store about you and why.
 				</p>
 			</div>
 

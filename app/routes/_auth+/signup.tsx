@@ -121,7 +121,16 @@ export function SignupEmail({
 }
 
 export const meta: Route.MetaFunction = () => {
-	return [{ title: 'Sign Up | Transformers.Games' }]
+	return [
+		{ title: 'Sign up | Transformers.Games' },
+		{
+			name: 'description',
+			content:
+				'Create a free Transformers.Games account to join the discussion.',
+		},
+		// Account pages have nothing for a search engine to index.
+		{ name: 'robots', content: 'noindex, follow' },
+	]
 }
 
 export default function SignupRoute({ actionData }: Route.ComponentProps) {

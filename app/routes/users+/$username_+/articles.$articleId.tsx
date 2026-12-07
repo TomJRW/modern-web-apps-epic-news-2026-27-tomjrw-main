@@ -32,6 +32,7 @@ import {
 	requireUserWithPermission,
 	userIdHasPermission,
 } from '#app/utils/permissions.server.ts'
+import { seoMeta, SITE_NAME } from '#app/utils/seo.ts'
 import { redirectWithToast } from '#app/utils/toast.server.ts'
 import { userHasPermission, useOptionalUser } from '#app/utils/user.ts'
 import { type Route } from './+types/articles.$articleId.ts'
@@ -55,6 +56,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 			status: true,
 			category: true,
 			createdAt: true,
+			updatedAt: true,
 			owner: {
 				select: {
 					username: true,
@@ -272,12 +274,12 @@ export default function ArticleRoute({
 							</>
 						) : null}
 					</nav>
-					<h2
+					<h1
 						id="article-title"
 						className="font-display text-h3 md:text-h2 scroll-mt-28"
 					>
 						{loaderData.article.title}
-					</h2>
+					</h1>
 					<div className="text-body-xs flex flex-wrap items-center gap-2">
 						<Link
 							to={`/users/${owner.username}`}
@@ -444,7 +446,7 @@ function CommentsSection({
 	return (
 		<div id="comments" className="border-border scroll-mt-28 border-t pt-8">
 			<div className="mb-5 flex items-center gap-3">
-				<h3 className="text-h5">Comments</h3>
+				<h2 className="text-h5">Comments</h2>
 				<span className="glass text-muted-foreground text-body-2xs rounded-full px-2.5 py-0.5 font-bold">
 					{total}
 				</span>
@@ -619,37 +621,41 @@ function CommentForm({
 }
 
 export const meta: Route.MetaFunction = ({ data, params, matches }) => {
-	const articlesMatch = matches.find(
-		(m) => m?.id === 'routes/users+/$username_+/articles',
-	) as { data: ArticlesRoute.ComponentProps['loaderData'] } | undefined
-
-	const displayName = articlesMatch?.data?.owner.name ?? params.username
-	const articleTitle = data?.article.title ?? 'Article'
-	const articleContentsSummary =
-		data && data.article.content.length > 100
-			? data?.article.content.slice(0, 97) + '...'
-			: 'No content'
-	const image = data?.article.images[0]
-	return [
-		{
-			title: `${articleTitle} | ${displayName}'s Articles | Transformers.Games`,
+	if (!data) return [{ title: 'Article not found | Transformers.Games' }]
+	const { article, origin } = data
+	const authorName = article.owner.name ?? article.owner.username
+	const summary = article.content.replace(/\s+/g, ' ').trim()
+	const image = article.images[0]
+	const imageUrl = image
+		? `${origin}${getArticleImgSrc(image.objectKey)}`
+		: undefined
+	const path = `/users/${params.username}/articles/${article.id}`
+	return seoMeta({
+		title: article.title,
+		description: summary || article.title,
+		matches,
+		path,
+		image: imageUrl,
+		type: 'article',
+		// Unpublished articles are only visible to their author and admins.
+		noIndex: article.status !== 'APPROVED',
+		jsonLd: {
+			'@context': 'https://schema.org',
+			'@type': 'NewsArticle',
+			headline: article.title,
+			description: summary.slice(0, 160),
+			datePublished: new Date(article.createdAt).toISOString(),
+			dateModified: new Date(article.updatedAt).toISOString(),
+			mainEntityOfPage: `${origin}${path}`,
+			...(imageUrl ? { image: [imageUrl] } : {}),
+			author: {
+				'@type': 'Person',
+				name: authorName,
+				url: `${origin}/users/${article.owner.username}`,
+			},
+			publisher: { '@type': 'Organization', name: SITE_NAME },
 		},
-		{
-			name: 'description',
-			content: articleContentsSummary,
-		},
-		{ property: 'og:title', content: articleTitle },
-		{ property: 'og:description', content: articleContentsSummary },
-		{ property: 'og:type', content: 'article' },
-		...(image && data
-			? [
-					{
-						property: 'og:image',
-						content: `${data.origin}${getArticleImgSrc(image.objectKey)}`,
-					},
-				]
-			: []),
-	]
+	})
 }
 
 export function ErrorBoundary() {

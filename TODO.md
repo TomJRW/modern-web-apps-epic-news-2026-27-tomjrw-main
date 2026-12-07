@@ -1,0 +1,35 @@
+# To do
+
+## Set up live single sign-on (GitHub, Google, Microsoft)
+
+The three sign-in buttons currently use built-in fake providers. To make them
+real - no code changes needed, only credentials:
+
+- [ ] **GitHub** - create an OAuth App (GitHub > Settings > Developer settings
+      > OAuth Apps). Callback URL: `<site address>/auth/github/callback`
+- [ ] **Google** - create an OAuth client ID of type "Web application" (Google
+      Cloud Console > APIs & Services > Credentials). Redirect URI:
+      `<site address>/auth/google/callback`
+- [ ] **Microsoft** - register an app (Microsoft Entra admin centre > App
+      registrations). Redirect URI: `<site address>/auth/microsoft/callback`
+- [ ] Put the values in a `.env` file next to `docker-compose.yml` (it is
+      git-ignored - never commit it):
+      - `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI`
+      - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`
+      - `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_REDIRECT_URI`
+- [ ] Restart (`docker compose up`) and sign in with each provider once. A
+      provider goes live as soon as its client ID no longer starts with `MOCK_`.
+- [ ] Update `docs/roles-and-sso-proof.md` with screenshots of the real flow.
+
+Site address is `http://localhost:3500` for Docker, `http://localhost:3000`
+for `npm run dev`, or the real domain once deployed. The real flow has never
+been tested - only the mocked one.
+
+## Before going live
+
+- [ ] Switch the content security policy from report-only to enforcing
+      (`app/entry.server.tsx`) once the reports are clean.
+- [ ] Set `ALLOW_INDEXING=true` and submit `/sitemap.xml` to search engines.
+- [ ] Run `npm run test:safeguards` against the production build.
+- [ ] Remove or install the unused `ParallaxBackground` component - it is the
+      one remaining type-check error.

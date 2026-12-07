@@ -21,7 +21,9 @@ export function ArticleGallery({ images }: { images: GalleryImage[] }) {
 			if (event.key === 'Escape') setOpenIndex(null)
 			if (event.key === 'ArrowLeft') {
 				setZoomed(false)
-				setOpenIndex((i) => (i === null ? i : (i - 1 + images.length) % images.length))
+				setOpenIndex((i) =>
+					i === null ? i : (i - 1 + images.length) % images.length,
+				)
 			}
 			if (event.key === 'ArrowRight') {
 				setZoomed(false)
@@ -51,6 +53,7 @@ export function ArticleGallery({ images }: { images: GalleryImage[] }) {
 				<Img
 					src={getArticleImgSrc(hero.objectKey)}
 					alt={hero.altText ?? ''}
+					isAboveFold
 					className="mx-auto max-h-[70vh] w-full object-contain"
 					width={1280}
 					height={720}
