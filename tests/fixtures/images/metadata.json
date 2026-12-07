@@ -550,5 +550,17 @@
   "./tests/fixtures/images/tests/fixtures/images/transformers/card-01-jpg-w-256-h-144-fit-base.avif": {
     "size": 7747,
     "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/eternal-war-05-jpg-w-160-h-160-fit-base.avif": {
+    "size": 6945,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/eternal-war-05-jpg-w-256-h-256-fit-base.avif": {
+    "size": 15008,
+    "contentType": "image/avif"
+  },
+  "./tests/fixtures/images/tests/fixtures/images/transformers/blokees-1-jpg-w-256-h-256-fit-base.avif": {
+    "size": 15759,
+    "contentType": "image/avif"
   }
 }

@@ -38,6 +38,31 @@ export async function loader({ params }: LoaderFunctionArgs) {
 					images: { take: 1, select: { altText: true, objectKey: true } },
 				},
 			},
+			// Only approved comments are public, so that is all a profile shows.
+			comments: {
+				where: { status: 'APPROVED', article: { status: 'APPROVED' } },
+				orderBy: { createdAt: 'desc' },
+				take: 6,
+				select: {
+					id: true,
+					content: true,
+					createdAt: true,
+					parentId: true,
+					article: {
+						select: {
+							id: true,
+							title: true,
+							owner: { select: { username: true } },
+						},
+					},
+				},
+			},
+			_count: {
+				select: {
+					articles: { where: { status: 'APPROVED' } },
+					comments: { where: { status: 'APPROVED' } },
+				},
+			},
 		},
 		where: {
 			username: params.username,
@@ -48,6 +73,9 @@ export async function loader({ params }: LoaderFunctionArgs) {
 
 	return { user, userJoinedDisplay: user.createdAt.toLocaleDateString() }
 }
+
+const sectionHeading =
+	'font-display text-body-xs text-muted-foreground mb-4 font-bold tracking-wide uppercase'
 
 export default function ProfileRoute() {
 	const data = useLoaderData<typeof loader>()
@@ -81,6 +109,24 @@ export default function ProfileRoute() {
 					{user.bio ? (
 						<p className="text-muted-foreground mt-4">{user.bio}</p>
 					) : null}
+					<dl className="border-glass-border mt-5 grid w-full grid-cols-2 border-y py-3">
+						<div>
+							<dd className="font-display text-body-lg font-bold">
+								{user._count.articles}
+							</dd>
+							<dt className="text-muted-foreground text-body-2xs tracking-wide uppercase">
+								Articles
+							</dt>
+						</div>
+						<div>
+							<dd className="font-display text-body-lg font-bold">
+								{user._count.comments}
+							</dd>
+							<dt className="text-muted-foreground text-body-2xs tracking-wide uppercase">
+								Comments
+							</dt>
+						</div>
+					</dl>
 					{user.twitterUrl || user.instagramUrl || user.websiteUrl ? (
 						<div className="mt-4 flex gap-2">
 							{user.twitterUrl ? (
@@ -150,42 +196,74 @@ export default function ProfileRoute() {
 					) : null}
 				</div>
 
-				<div>
-					{user.articles.length === 0 ? (
-						<p className="text-muted-foreground">No articles published yet.</p>
-					) : (
-						<ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-							{user.articles.map((article) => (
-								<li key={article.id}>
-									<Link
-										to={`articles/${article.id}`}
-										prefetch="intent"
-										className="group glass hover:border-energon/50 flex h-full flex-col overflow-hidden rounded-2xl backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl"
-									>
-										{article.images[0] ? (
-											<Img
-												src={getArticleImgSrc(article.images[0].objectKey)}
-												alt={article.images[0].altText ?? ''}
-												className="aspect-video w-full object-cover"
-												width={640}
-												height={360}
-											/>
-										) : (
-											<div className="bg-glass-strong aspect-video w-full" />
-										)}
-										<div className="flex flex-1 flex-col gap-2 p-4">
-											<h3 className="text-body-lg line-clamp-2 min-h-[3.5rem] font-bold group-hover:underline">
-												{article.title}
-											</h3>
-											<p className="text-body-xs text-muted-foreground mt-auto">
-												{formatDistanceToNow(new Date(article.createdAt))} ago
+				<div className="flex flex-col gap-10">
+					{user.articles.length === 0 && user.comments.length === 0 ? (
+						<p className="text-muted-foreground">
+							Nothing published yet - no articles or comments.
+						</p>
+					) : null}
+					{user.articles.length > 0 ? (
+						<section>
+							<h2 className={sectionHeading}>Articles</h2>
+							<ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+								{user.articles.map((article) => (
+									<li key={article.id}>
+										<Link
+											to={`articles/${article.id}`}
+											prefetch="intent"
+											className="group glass hover:border-energon/50 flex h-full flex-col overflow-hidden rounded-2xl backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl"
+										>
+											{article.images[0] ? (
+												<Img
+													src={getArticleImgSrc(article.images[0].objectKey)}
+													alt={article.images[0].altText ?? ''}
+													className="aspect-video w-full object-cover"
+													width={640}
+													height={360}
+												/>
+											) : (
+												<div className="bg-glass-strong aspect-video w-full" />
+											)}
+											<div className="flex flex-1 flex-col gap-2 p-4">
+												<h3 className="text-body-lg line-clamp-2 min-h-[3.5rem] font-bold group-hover:underline">
+													{article.title}
+												</h3>
+												<p className="text-body-xs text-muted-foreground mt-auto">
+													{formatDistanceToNow(new Date(article.createdAt))} ago
+												</p>
+											</div>
+										</Link>
+									</li>
+								))}
+							</ul>
+						</section>
+					) : null}
+					{user.comments.length > 0 ? (
+						<section>
+							<h2 className={sectionHeading}>Recent comments</h2>
+							<ul className="flex flex-col gap-3">
+								{user.comments.map((comment) => (
+									<li key={comment.id}>
+										<Link
+											to={`/users/${comment.article.owner.username}/articles/${comment.article.id}#comments`}
+											className="group glass hover:border-energon/50 block rounded-2xl px-4 py-3 backdrop-blur-xl transition-colors"
+										>
+											<p className="text-muted-foreground text-body-2xs">
+												{comment.parentId ? 'Replied on' : 'Commented on'}{' '}
+												<span className="text-foreground font-bold group-hover:underline">
+													{comment.article.title}
+												</span>{' '}
+												· {formatDistanceToNow(new Date(comment.createdAt))} ago
 											</p>
-										</div>
-									</Link>
-								</li>
-							))}
-						</ul>
-					)}
+											<p className="mt-1.5 line-clamp-3 text-sm whitespace-break-spaces">
+												{comment.content}
+											</p>
+										</Link>
+									</li>
+								))}
+							</ul>
+						</section>
+					) : null}
 				</div>
 			</div>
 		</main>
