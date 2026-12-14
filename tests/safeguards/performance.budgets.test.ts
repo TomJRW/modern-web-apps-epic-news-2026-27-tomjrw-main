@@ -149,7 +149,13 @@ test.describe('Payload budgets', () => {
 
 	test('pages load without browser errors', async ({ page }) => {
 		const errors: string[] = []
-		page.on('pageerror', (error) => errors.push(error.message))
+		// Vite's hot-reload socket can't connect in Docker or when another dev
+		// server holds its port. That is development-only noise, not a page bug.
+		page.on('pageerror', (error) => {
+			if (!/WebSocket closed without opened/.test(error.message)) {
+				errors.push(error.message)
+			}
+		})
 		for (const path of ['/', '/toys', '/about']) {
 			await page.goto(path, { waitUntil: 'networkidle' })
 		}

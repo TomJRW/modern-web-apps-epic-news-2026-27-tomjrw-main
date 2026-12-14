@@ -82,10 +82,13 @@ test.describe('Search engine basics', () => {
 	}) => {
 		for (const path of ['/?search=optimus', '/login', '/signup']) {
 			await page.goto(path)
-			expect(
-				await page.locator('meta[name="robots"]').getAttribute('content'),
-				path,
-			).toContain('noindex')
+			// With ALLOW_INDEXING=false (the Docker default) the site adds its own
+			// robots tag as well, so there can be two; search engines obey the
+			// stricter one. Check that at least one says noindex.
+			const robots = await page
+				.locator('meta[name="robots"]')
+				.evaluateAll((tags) => tags.map((tag) => tag.getAttribute('content')))
+			expect(robots.join(' '), path).toContain('noindex')
 		}
 	})
 
