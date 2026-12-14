@@ -1,4 +1,5 @@
 import { Outlet, useLoaderData } from 'react-router'
+import { ParallaxProvider } from 'react-scroll-parallax'
 import { AuthenticityTokenProvider } from 'remix-utils/csrf/react'
 import { type Route } from './+types/root.ts'
 import { type loader } from './__root.server.tsx'
@@ -25,30 +26,32 @@ export default function App() {
 
 	return (
 		<AuthenticityTokenProvider token={data?.csrfToken ?? ''}>
-			<Document
-				nonce={nonce}
-				honeyProps={data?.honeyProps}
-				theme={
-					data?.requestInfo.userPrefs.theme ??
-					data?.requestInfo.hints.theme ??
-					'dark'
-				}
-			>
-				<div className="flex min-h-screen flex-col justify-between">
-					<div className="sticky top-0 z-50">
-						<TrendingTicker articles={data?.trending ?? []} />
-						<HeaderWithSearch />
+			<ParallaxProvider>
+				<Document
+					nonce={nonce}
+					honeyProps={data?.honeyProps}
+					theme={
+						data?.requestInfo.userPrefs.theme ??
+						data?.requestInfo.hints.theme ??
+						'dark'
+					}
+				>
+					<div className="flex min-h-screen flex-col justify-between">
+						<div className="sticky top-0 z-50">
+							<TrendingTicker articles={data?.trending ?? []} />
+							<HeaderWithSearch />
+						</div>
+						<div className="flex-1">
+							<Outlet />
+						</div>
+						<FooterBasic
+							companyName="Transformers.Games"
+							theme={data?.requestInfo.userPrefs.theme}
+						/>
 					</div>
-					<div className="flex-1">
-						<Outlet />
-					</div>
-					<FooterBasic
-						companyName="Transformers.Games"
-						theme={data?.requestInfo.userPrefs.theme}
-					/>
-				</div>
-				<EpicToaster theme={data?.requestInfo.userPrefs.theme ?? 'dark'} />
-			</Document>
+					<EpicToaster theme={data?.requestInfo.userPrefs.theme ?? 'dark'} />
+				</Document>
+			</ParallaxProvider>
 		</AuthenticityTokenProvider>
 	)
 }

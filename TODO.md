@@ -34,8 +34,7 @@ been tested - only the mocked one.
       (`app/entry.server.tsx`) once the reports are clean.
 - [ ] Set `ALLOW_INDEXING=true` and submit `/sitemap.xml` to search engines.
 - [ ] Run `npm run test:safeguards` against the production build.
-- [ ] Remove or install the unused `ParallaxBackground` component - it is the
-      one remaining type-check error.
+- [x] `ParallaxBackground` installed and used on the homepage hero; type check and lint are now clean.
 
 ## Single sign-on: status (14 Dec 2026)
 

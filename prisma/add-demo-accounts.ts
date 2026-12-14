@@ -58,3 +58,9 @@ if ((await prisma.article.count({ where: { ownerId: editor.id } })) === 0) {
 	console.log('created pending article')
 }
 await prisma.$disconnect()
+
+// we are ok to import from the test directory in this file (same as seed.ts)
+/*
+eslint
+	no-restricted-imports: "off",
+*/

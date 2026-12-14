@@ -1,5 +1,4 @@
 import { formatDistanceToNow } from 'date-fns'
-import { Img } from 'openimg/react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useFetcher } from 'react-router'
 import {
@@ -7,6 +6,7 @@ import {
 	ArticleGridCard,
 } from '#app/components/article-card.tsx'
 import { ArticleImageFallback } from '#app/components/article-image-fallback.tsx'
+import ParallaxBackground from '#app/components/organisms/Hero/ParallaxBackground.tsx'
 import { Button } from '#app/components/ui/button.tsx'
 import { Icon, type IconName } from '#app/components/ui/icon.tsx'
 import { CATEGORIES, getCategory } from '#app/utils/categories.ts'
@@ -266,10 +266,9 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 					>
 						<div className="relative h-[400px] overflow-hidden sm:h-[440px] md:h-[480px]">
 							{headline.images[0] ? (
-								<Img
-									src={getArticleImgSrc(headline.images[0].objectKey)}
-									alt={headline.images[0].altText ?? ''}
-									className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105"
+								<ParallaxBackground
+									image={getArticleImgSrc(headline.images[0].objectKey)}
+									altText={headline.images[0].altText ?? ''}
 									width={1600}
 									height={900}
 									// The headline image is the largest thing on screen:

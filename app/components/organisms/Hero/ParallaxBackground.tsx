@@ -1,66 +1,78 @@
-import { Parallax, useParallaxController } from 'react-scroll-parallax'
+import { Img } from 'openimg/react'
+import { useEffect, useState } from 'react'
+import { Parallax } from 'react-scroll-parallax'
+import { cn } from '#app/utils/misc.tsx'
 
 interface ParallaxBackgroundProps {
-	description?: string
-	title?: string
+	/** Image URL (served through the openimg image route). */
 	image: string
-	logo?: string
+	/** Alt text; use an empty string when the image is purely decorative. */
 	altText?: string
+	/** Size the image is requested at - the browser scales it down. */
+	width?: number
+	height?: number
+	/** Load the image first instead of lazily (for the main image on a page). */
+	isAboveFold?: boolean
+	/** How far the image drifts as the page scrolls (percent, negative = slower than the page). */
+	speed?: number
+	className?: string
+	/** Content drawn on top of the image (a gradient, a glass panel, text...). */
 	children?: React.ReactNode
 }
 
-const ParallaxBackground = ({
-	description,
-	title,
-	image,
-	logo,
-	altText = 'Welcome to DoBu Martial Arts - where we are stronger together',
-	children,
-}: ParallaxBackgroundProps) => {
-	const parallaxController = useParallaxController()
-	const handleLoad = () => parallaxController?.update()
+/**
+ * Parallax only runs on large screens with no "reduce motion" preference.
+ * It starts off, so the server render and the first client render match, and
+ * switches on after hydration.
+ */
+function useParallaxEnabled() {
+	const [enabled, setEnabled] = useState(false)
+	useEffect(() => {
+		const query = window.matchMedia(
+			'(min-width: 1024px) and (prefers-reduced-motion: no-preference)',
+		)
+		const update = () => setEnabled(query.matches)
+		update()
+		query.addEventListener('change', update)
+		return () => query.removeEventListener('change', update)
+	}, [])
+	return enabled
+}
 
+/**
+ * A hero background whose image moves slower than the page as you scroll.
+ * The image layer is taller than the frame (10% extra top and bottom) so there
+ * is room to move without showing gaps. The parent must be `relative` with a
+ * fixed height; the frame clips the overflow.
+ */
+export default function ParallaxBackground({
+	image,
+	altText = '',
+	width = 1600,
+	height = 900,
+	isAboveFold = false,
+	speed = -12,
+	className,
+	children,
+}: ParallaxBackgroundProps) {
+	const enabled = useParallaxEnabled()
 	return (
-		<div className="relative">
-			<div className="relative shadow-xl sm:overflow-hidden">
-				<div className="absolute inset-0">
-					<Parallax className="hidden lg:block" speed={-20}>
-						<img
-							className="h-full w-full object-cover"
-							src={image}
-							alt={altText}
-							onLoad={handleLoad}
-						/>
-					</Parallax>
-					<img
-						className="h-full w-full object-cover lg:hidden"
-						src={image}
-						alt={altText}
-						onLoad={handleLoad}
-					/>
-					<div className="bg-primary-light absolute inset-0 mix-blend-multiply" />
-				</div>
-				<div className="relative px-4 pb-8 pt-16 sm:px-6 sm:pb-14 sm:pt-24 lg:px-8 lg:pb-20 lg:pt-32">
-					<h1 className="text-center text-6xl font-extrabold tracking-tight sm:text-8xl lg:text-9xl">
-						<span className="via-secondary-dark block bg-gradient-to-r from-secondary to-secondary bg-clip-text uppercase text-transparent drop-shadow-md">
-							{title}
-						</span>
-					</h1>
-					{logo && (
-						<div className="mx-auto my-8 w-32">
-							<img src={logo} className="drop-shadow-md" alt="Epic News Logo" />
-						</div>
-					)}
-					{description && (
-						<p className="text-secondary-light mx-auto mt-6 max-w-lg text-center text-2xl drop-shadow-md sm:max-w-3xl lg:text-5xl">
-							{description}
-						</p>
-					)}
-					{children && children}
-				</div>
-			</div>
+		<div className={cn('absolute inset-0 overflow-hidden', className)}>
+			<Parallax
+				speed={speed}
+				disabled={!enabled}
+				className="absolute inset-x-0 -inset-y-[10%]"
+			>
+				<Img
+					src={image}
+					alt={altText}
+					className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+					width={width}
+					height={height}
+					isAboveFold={isAboveFold}
+				/>
+			</Parallax>
+			{children}
 		</div>
 	)
 }
-
-export default ParallaxBackground

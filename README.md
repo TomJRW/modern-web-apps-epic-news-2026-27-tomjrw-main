@@ -198,6 +198,7 @@ the email is verified. Step by step: [`TODO.md`](TODO.md).
 - 🐳 [`docs/docker-setup.md`](docs/docker-setup.md) — run the site with Docker, with all articles and logins ready.
 - 🔐 [`docs/roles-and-sso-proof.md`](docs/roles-and-sso-proof.md) — proof of the admin / editor / user roles and single sign-on working.
 - 🛡️ [`docs/ai-safeguards.md`](docs/ai-safeguards.md) — the security, validation, SEO and performance test suite that checks AI-written code (`npm run test:safeguards`).
+- ⭐ [`docs/extra-credit.md`](docs/extra-credit.md) — the extra-credit items (single sign-on, advanced grid, light/dark mode, parallax hero) and where each one lives.
 - 🤖 [`AGENTS.md`](AGENTS.md) — notes for AI coding tools working in this repo (how to run tests, conventions, gotchas).
 - ✅ [`TODO.md`](TODO.md) — what is left before going live (real single sign-on, etc.).
 - 📓 [`docs/devlog.md`](docs/devlog.md) — a running log of what was built and why, with more diagrams.
