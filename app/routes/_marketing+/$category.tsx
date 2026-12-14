@@ -54,7 +54,7 @@ export default function CategoryRoute({ loaderData }: Route.ComponentProps) {
 							to={`/${c.slug}`}
 							className={`font-display text-body-2xs rounded-full px-3 py-1 font-bold tracking-wide uppercase backdrop-blur-xl transition-colors ${
 								c.slug === category.slug
-									? 'glass-strong text-energon'
+									? 'glass-strong dark:text-energon text-teal-700'
 									: 'glass hover:border-energon/50'
 							}`}
 						>

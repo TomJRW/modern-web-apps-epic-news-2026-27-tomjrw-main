@@ -75,7 +75,7 @@ export default function HeaderWithSearch() {
 							className={({ isActive }) =>
 								`font-display text-body-2xs shrink-0 rounded-full px-3.5 py-1.5 font-bold tracking-wide whitespace-nowrap uppercase transition-colors ${
 									isActive
-										? 'bg-glass-strong text-energon'
+										? 'bg-glass-strong dark:text-energon text-teal-700'
 										: 'text-muted-foreground hover:text-foreground'
 								}`
 							}
@@ -140,7 +140,7 @@ export default function HeaderWithSearch() {
 							className={({ isActive }) =>
 								`font-display text-body-sm rounded-xl px-4 py-2.5 font-bold tracking-wide uppercase transition-colors ${
 									isActive
-										? 'bg-glass-strong text-energon'
+										? 'bg-glass-strong dark:text-energon text-teal-700'
 										: 'text-muted-foreground hover:text-foreground'
 								}`
 							}
