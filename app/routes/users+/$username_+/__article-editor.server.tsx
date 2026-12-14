@@ -10,8 +10,12 @@ import {
 	requireUserWithPermission,
 	userIdHasPermission,
 } from '#app/utils/permissions.server.ts'
-import { redirectWithToast } from '#app/utils/toast.server.ts'
+import {
+	fetchRemoteImage,
+	RemoteImageError,
+} from '#app/utils/remote-image.server.ts'
 import { uploadArticleImage } from '#app/utils/storage.server.ts'
+import { redirectWithToast } from '#app/utils/toast.server.ts'
 import {
 	MAX_UPLOAD_SIZE,
 	ArticleEditorSchema,
@@ -22,6 +26,12 @@ function imageHasFile(
 	image: ImageFieldset,
 ): image is ImageFieldset & { file: NonNullable<ImageFieldset['file']> } {
 	return Boolean(image.file?.size && image.file?.size > 0)
+}
+
+function imageHasUrl(
+	image: ImageFieldset,
+): image is ImageFieldset & { url: string } {
+	return Boolean(image.url) && !imageHasFile(image)
 }
 
 function imageHasId(
@@ -65,8 +75,29 @@ export async function action({ request }: ActionFunctionArgs) {
 		}
 	}
 
+	// Images given as links are downloaded while validating, so a bad link is
+	// reported next to its field. The downloaded copies are kept here and
+	// stored below like any other upload.
+	const linkedImages = new Map<number, File>()
+
 	const submission = await parseWithZod(formData, {
 		schema: ArticleEditorSchema.superRefine(async (data, ctx) => {
+			for (const [index, image] of (data.images ?? []).entries()) {
+				if (!imageHasUrl(image)) continue
+				try {
+					linkedImages.set(
+						index,
+						await fetchRemoteImage(image.url, MAX_UPLOAD_SIZE),
+					)
+				} catch (error) {
+					if (!(error instanceof RemoteImageError)) throw error
+					ctx.addIssue({
+						code: z.ZodIssueCode.custom,
+						path: ['images', index, 'url'],
+						message: error.message,
+					})
+				}
+			}
 			if (!data.id) return
 
 			const article = await prisma.article.findUnique({
@@ -79,8 +110,13 @@ export async function action({ request }: ActionFunctionArgs) {
 					message: 'Article not found',
 				})
 			}
-		}).transform(async ({ images = [], ...data }) => {
+		}).transform(async ({ images: rawImages = [], ...data }) => {
 			const articleId = data.id ?? cuid()
+			// A link that was downloaded counts as an uploaded file.
+			const images = rawImages.map((image, index) => {
+				const file = linkedImages.get(index)
+				return file ? { ...image, file } : image
+			})
 			return {
 				...data,
 				id: articleId,

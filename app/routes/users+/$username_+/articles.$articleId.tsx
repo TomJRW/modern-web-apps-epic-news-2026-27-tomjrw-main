@@ -3,8 +3,10 @@ import { parseWithZod } from '@conform-to/zod'
 import { invariantResponse } from '@epic-web/invariant'
 import { formatDistanceToNow } from 'date-fns'
 import { Img } from 'openimg/react'
-import { data, Form, Link, useMatches } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { data, Form, Link, useFetcher, useMatches } from 'react-router'
 import { AuthenticityTokenInput } from 'remix-utils/csrf/react'
+import { HoneypotInputs } from 'remix-utils/honeypot/react'
 import { z } from 'zod'
 import { ArticleGallery } from '#app/components/article-gallery.tsx'
 import { GeneralErrorBoundary } from '#app/components/error-boundary.tsx'
@@ -21,6 +23,7 @@ import { getUserId, requireUserId } from '#app/utils/auth.server.ts'
 import { getCategory } from '#app/utils/categories.ts'
 import { validateCSRF } from '#app/utils/csrf.server.ts'
 import { prisma } from '#app/utils/db.server.ts'
+import { checkHoneypot } from '#app/utils/honeypot.server.ts'
 import {
 	cn,
 	getArticleImgSrc,
@@ -116,11 +119,19 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 				},
 			},
 			replies: {
-				where: { status: 'APPROVED' },
+				// Everyone sees approved replies; you also see your own while they
+				// wait for approval, so posting a reply visibly "lands".
+				where: {
+					OR: [
+						{ status: 'APPROVED' },
+						...(viewerId ? [{ authorId: viewerId }] : []),
+					],
+				},
 				orderBy: { createdAt: 'asc' },
 				select: {
 					id: true,
 					content: true,
+					status: true,
 					createdAt: true,
 					author: {
 						select: {
@@ -156,6 +167,8 @@ export async function action({ request }: Route.ActionArgs) {
 	const intent = formData.get('intent')
 
 	if (intent === 'create-comment') {
+		// Bots fill in the hidden honeypot fields; real people never see them.
+		await checkHoneypot(formData)
 		const submission = parseWithZod(formData, { schema: CommentFormSchema })
 		if (submission.status !== 'success') {
 			return data(
@@ -166,6 +179,50 @@ export async function action({ request }: Route.ActionArgs) {
 		await requireUserWithPermission(request, 'create:comment:own')
 
 		const { articleId, content, parentId } = submission.value
+
+		// Comments only go on published articles, and a reply must answer a
+		// published top-level comment on the same article.
+		const target = await prisma.article.findFirst({
+			where: { id: articleId, status: 'APPROVED' },
+			select: { id: true },
+		})
+		invariantResponse(target, 'Not found', { status: 404 })
+		if (parentId) {
+			const parent = await prisma.comment.findFirst({
+				where: { id: parentId, articleId, parentId: null, status: 'APPROVED' },
+				select: { id: true },
+			})
+			invariantResponse(parent, 'Not found', { status: 404 })
+		}
+
+		// Spam brake: at most 5 comments a minute and 20 waiting for approval
+		// per person, however fast a script posts them.
+		const [lastMinute, waiting] = await Promise.all([
+			prisma.comment.count({
+				where: {
+					authorId: userId,
+					createdAt: { gt: new Date(Date.now() - 60_000) },
+				},
+			}),
+			prisma.comment.count({
+				where: { authorId: userId, status: 'PENDING' },
+			}),
+		])
+		if (lastMinute >= 5 || waiting >= 20) {
+			return data(
+				{
+					result: submission.reply({
+						formErrors: [
+							lastMinute >= 5
+								? 'You are posting too fast. Please wait a minute.'
+								: 'You have too many comments waiting for approval. Please wait for them to be reviewed.',
+						],
+					}),
+				},
+				{ status: 429 },
+			)
+		}
+
 		await prisma.comment.create({
 			data: { articleId, content, parentId, authorId: userId },
 		})
@@ -340,7 +397,6 @@ export default function ArticleRoute({
 					articleId={loaderData.article.id}
 					comments={loaderData.comments}
 					canComment={userHasPermission(user, 'create:comment:own')}
-					actionData={actionData}
 				/>
 			</article>
 
@@ -435,14 +491,18 @@ function CommentsSection({
 	articleId,
 	comments,
 	canComment,
-	actionData,
 }: {
 	articleId: string
 	comments: Comments
 	canComment: boolean
-	actionData: Route.ComponentProps['actionData'] | undefined
 }) {
 	const total = comments.reduce((sum, c) => sum + 1 + c.replies.length, 0)
+	const user = useOptionalUser()
+	const topFetcher = useFetcher<typeof action>()
+	const sendingTop =
+		topFetcher.state !== 'idle' && topFetcher.formData
+			? String(topFetcher.formData.get('content') ?? '')
+			: null
 	return (
 		<div id="comments" className="border-border scroll-mt-28 border-t pt-8">
 			<div className="mb-5 flex items-center gap-3">
@@ -457,14 +517,14 @@ function CommentsSection({
 					<p className="text-body-xs mb-2 font-bold">Add a comment</p>
 					<CommentForm
 						articleId={articleId}
-						actionData={actionData}
+						fetcher={topFetcher}
 						placeholder="Share your thoughts..."
 						submitLabel="Post comment"
 					/>
 				</div>
 			) : (
-				<p className="glass text-muted-foreground mb-6 rounded-2xl p-4 text-sm backdrop-blur-xl">
-					<Link className="text-foreground underline" to="/login">
+				<p className="text-muted-foreground text-body-xs mb-6">
+					<Link to="/login" className="text-energon font-bold hover:underline">
 						Log in
 					</Link>{' '}
 					to leave a comment.
@@ -473,39 +533,101 @@ function CommentsSection({
 
 			<ul className="flex flex-col gap-4">
 				{comments.map((comment) => (
-					<li key={comment.id} className="flex flex-col gap-3">
-						<Comment comment={comment} />
-						{comment.replies.map((reply) => (
-							<div key={reply.id} className="ml-11">
-								<Comment comment={{ ...reply, status: 'APPROVED' }} />
-							</div>
-						))}
-						{canComment && comment.status === 'APPROVED' ? (
-							<details className="group ml-11">
-								<summary className="text-muted-foreground hover:text-energon text-body-2xs flex w-fit cursor-pointer list-none items-center gap-1.5 font-bold [&::-webkit-details-marker]:hidden">
-									<Icon name="pencil-2" />
-									Reply
-								</summary>
-								<div className="glass mt-2 rounded-2xl p-3 backdrop-blur-xl">
-									<CommentForm
-										articleId={articleId}
-										parentId={comment.id}
-										actionData={actionData}
-										placeholder={`Reply to ${comment.author.name ?? comment.author.username}...`}
-										submitLabel="Post reply"
-									/>
-								</div>
-							</details>
-						) : null}
-					</li>
+					<CommentThread
+						key={comment.id}
+						comment={comment}
+						articleId={articleId}
+						canComment={canComment}
+					/>
 				))}
-				{comments.length === 0 ? (
+				{sendingTop && user ? (
+					<li className="flex flex-col gap-3">
+						<Comment comment={optimisticComment(user, sendingTop)} />
+					</li>
+				) : null}
+				{comments.length === 0 && !sendingTop ? (
 					<li className="text-muted-foreground text-sm">
 						No comments yet - be the first to say something!
 					</li>
 				) : null}
 			</ul>
 		</div>
+	)
+}
+
+type SessionUser = NonNullable<ReturnType<typeof useOptionalUser>>
+
+/** A comment that has been sent but not saved yet, shown greyed out as pending. */
+function optimisticComment(user: SessionUser, content: string) {
+	return {
+		id: 'sending',
+		content,
+		status: 'PENDING',
+		createdAt: new Date(),
+		author: {
+			username: user.username,
+			name: user.name,
+			image: user.image ? { objectKey: user.image.objectKey } : null,
+		},
+	}
+}
+
+/** One top-level comment, its replies, and the reply box underneath. */
+function CommentThread({
+	comment,
+	articleId,
+	canComment,
+}: {
+	comment: Comments[number]
+	articleId: string
+	canComment: boolean
+}) {
+	const user = useOptionalUser()
+	const fetcher = useFetcher<typeof action>()
+	const [replyOpen, setReplyOpen] = useState(false)
+	// While a reply is being sent, show it straight away as a greyed-out
+	// "awaiting approval" reply; the real one replaces it once it is saved.
+	const sending =
+		fetcher.state !== 'idle' && fetcher.formData
+			? String(fetcher.formData.get('content') ?? '')
+			: null
+
+	return (
+		<li className="flex flex-col gap-3">
+			<Comment comment={comment} />
+			{comment.replies.map((reply) => (
+				<div key={reply.id} className="ml-11">
+					<Comment comment={reply} />
+				</div>
+			))}
+			{sending && user ? (
+				<div className="ml-11">
+					<Comment comment={optimisticComment(user, sending)} />
+				</div>
+			) : null}
+			{canComment && comment.status === 'APPROVED' ? (
+				<details
+					className="group ml-11"
+					open={replyOpen}
+					onToggle={(event) => setReplyOpen(event.currentTarget.open)}
+				>
+					<summary className="text-muted-foreground hover:text-energon text-body-2xs flex w-fit cursor-pointer list-none items-center gap-1.5 font-bold [&::-webkit-details-marker]:hidden">
+						<Icon name="pencil-2" />
+						Reply
+					</summary>
+					<div className="glass mt-2 rounded-2xl p-3 backdrop-blur-xl">
+						<CommentForm
+							articleId={articleId}
+							parentId={comment.id}
+							fetcher={fetcher}
+							onSent={() => setReplyOpen(false)}
+							placeholder={`Reply to ${comment.author.name ?? comment.author.username}...`}
+							submitLabel="Post reply"
+						/>
+					</div>
+				</details>
+			) : null}
+		</li>
 	)
 }
 
@@ -542,7 +664,13 @@ function Comment({
 					</span>
 				)}
 			</Link>
-			<div className="glass min-w-0 flex-1 rounded-2xl px-4 py-3 backdrop-blur-xl">
+			<div
+				className={cn(
+					'glass min-w-0 flex-1 rounded-2xl px-4 py-3 backdrop-blur-xl',
+					// Waiting for approval: shown greyed out.
+					comment.status === 'PENDING' && 'opacity-60',
+				)}
+			>
 				<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
 					<Link
 						to={`/users/${comment.author.username}`}
@@ -573,25 +701,53 @@ function Comment({
 function CommentForm({
 	articleId,
 	parentId,
-	actionData,
+	fetcher,
+	onSent,
 	placeholder,
 	submitLabel,
 }: {
 	articleId: string
 	parentId?: string
-	actionData: Route.ComponentProps['actionData'] | undefined
+	fetcher: ReturnType<typeof useFetcher<typeof action>>
+	/** Called after the comment was saved, e.g. to close the reply box. */
+	onSent?: () => void
 	placeholder: string
 	submitLabel: string
 }) {
-	const isPending = useIsPending()
+	const formRef = useRef<HTMLFormElement>(null)
+	const isPending = fetcher.state !== 'idle'
+	const wasPending = useRef(false)
 	const [form, fields] = useForm<z.infer<typeof CommentFormSchema>>({
 		id: parentId ? `comment-form-${parentId}` : 'comment-form',
-		lastResult: actionData?.result,
+		lastResult: fetcher.data?.result,
 	})
 
+	// When a send finishes without errors the action redirects, so there is
+	// no data back: clear the box and let the parent close it.
+	useEffect(() => {
+		if (isPending) {
+			wasPending.current = true
+		} else if (wasPending.current) {
+			wasPending.current = false
+			if (!fetcher.data) {
+				// Clear only the text box: form.reset() would also wipe the hidden
+				// CSRF and honeypot fields, and the next send would be refused.
+				const box = formRef.current?.querySelector('textarea')
+				if (box) box.value = ''
+				onSent?.()
+			}
+		}
+	}, [isPending, fetcher.data, onSent])
+
 	return (
-		<Form method="POST" {...getFormProps(form)} className="flex flex-col gap-3">
+		<fetcher.Form
+			method="POST"
+			ref={formRef}
+			{...getFormProps(form)}
+			className="flex flex-col gap-3"
+		>
 			<AuthenticityTokenInput />
+			<HoneypotInputs />
 			<input type="hidden" name="articleId" value={articleId} />
 			{parentId ? (
 				<input type="hidden" name="parentId" value={parentId} />
@@ -616,7 +772,7 @@ function CommentForm({
 					{submitLabel}
 				</StatusButton>
 			</div>
-		</Form>
+		</fetcher.Form>
 	)
 }
 

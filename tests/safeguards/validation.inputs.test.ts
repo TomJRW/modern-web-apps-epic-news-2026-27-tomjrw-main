@@ -118,3 +118,35 @@ test.describe('URL handling', () => {
 		expect(response.status()).toBeLessThan(500)
 	})
 })
+
+test.describe('Category filter', () => {
+	for (const category of ['toys', 'media', 'games']) {
+		test(`/?category=${category} only lists ${category} articles`, async ({
+			page,
+		}) => {
+			await page.goto(`/?category=${category}`, { waitUntil: 'networkidle' })
+			const labels = await page.locator('main ul li a span').allInnerTexts()
+			const shown = labels
+				.map((text) => text.trim().toLowerCase())
+				.filter((text) => ['toys', 'media', 'games'].includes(text))
+			expect(shown.length).toBeGreaterThan(0)
+			expect(new Set(shown)).toEqual(new Set([category]))
+		})
+	}
+
+	test('a search can be narrowed to one category', async ({ page }) => {
+		await page.goto('/?search=fleer&category=media', {
+			waitUntil: 'networkidle',
+		})
+		await expect(
+			page.locator('main p', { hasText: /in\s+Media/ }).first(),
+		).toBeVisible()
+	})
+
+	test('an unknown category is ignored instead of breaking the page', async ({
+		request,
+	}) => {
+		const response = await request.get('/?category=nope')
+		expect(response.status()).toBe(200)
+	})
+})

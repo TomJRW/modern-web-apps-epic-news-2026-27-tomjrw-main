@@ -12,12 +12,15 @@ export function SearchBar({
 	autoSubmit = false,
 	action = '/users',
 	inputClassName,
+	categories,
 }: {
 	status: 'idle' | 'pending' | 'success' | 'error'
 	autoFocus?: boolean
 	autoSubmit?: boolean
 	action?: string
 	inputClassName?: string
+	/** When given, adds a category dropdown next to the search box. */
+	categories?: ReadonlyArray<{ slug: string; label: string }>
 }) {
 	const id = useId()
 	const [searchParams] = useSearchParams()
@@ -52,6 +55,26 @@ export function SearchBar({
 					autoFocus={autoFocus}
 				/>
 			</div>
+			{categories ? (
+				<div>
+					<Label htmlFor={`${id}-category`} className="sr-only">
+						Category
+					</Label>
+					<select
+						id={`${id}-category`}
+						name="category"
+						defaultValue={searchParams.get('category') ?? ''}
+						className="glass ring-offset-background focus-visible:ring-ring focus-visible:border-energon/50 h-11 rounded-2xl border px-4 text-base backdrop-blur-xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden md:text-sm"
+					>
+						<option value="">All categories</option>
+						{categories.map((option) => (
+							<option key={option.slug} value={option.slug}>
+								{option.label}
+							</option>
+						))}
+					</select>
+				</div>
+			) : null}
 			<div>
 				<StatusButton
 					type="submit"

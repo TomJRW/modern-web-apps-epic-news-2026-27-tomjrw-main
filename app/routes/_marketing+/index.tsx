@@ -9,7 +9,11 @@ import { ArticleImageFallback } from '#app/components/article-image-fallback.tsx
 import ParallaxBackground from '#app/components/organisms/Hero/ParallaxBackground.tsx'
 import { Button } from '#app/components/ui/button.tsx'
 import { Icon, type IconName } from '#app/components/ui/icon.tsx'
-import { CATEGORIES, getCategory } from '#app/utils/categories.ts'
+import {
+	CATEGORIES,
+	getCategory,
+	isCategorySlug,
+} from '#app/utils/categories.ts'
 import { prisma } from '#app/utils/db.server.ts'
 import { getArticleImgSrc } from '#app/utils/misc.tsx'
 import { getOrigin, seoMeta, SITE_NAME } from '#app/utils/seo.ts'
@@ -17,12 +21,16 @@ import { userHasPermission, useOptionalUser } from '#app/utils/user.ts'
 import { type Route } from './+types/index.ts'
 
 export const meta: Route.MetaFunction = ({ data, matches }) => {
-	if (data?.search) {
+	if (data?.search || data?.category) {
 		// Search result pages are endless variations of the same content, so
 		// they are kept out of search engines.
 		return seoMeta({
-			title: `Search: ${data.search}`,
-			description: `Transformers.Games articles matching "${data.search}".`,
+			title: data.search
+				? `Search: ${data.search}`
+				: `${getCategory(data.category ?? '')?.label ?? ''} articles`,
+			description: data.search
+				? `Transformers.Games articles matching "${data.search}".`
+				: `Transformers.Games ${getCategory(data.category ?? '')?.label ?? ''} articles.`,
 			matches,
 			path: '/',
 			noIndex: true,
@@ -59,6 +67,13 @@ const SEARCH_PAGE_SIZE = 12
 export async function loader({ request }: Route.LoaderArgs) {
 	const url = new URL(request.url)
 	const search = url.searchParams.get('search')?.trim() || null
+	// Optional category filter; anything that isn't a real category is ignored.
+	const requestedCategory = url.searchParams.get('category')
+	const category =
+		requestedCategory && isCategorySlug(requestedCategory)
+			? requestedCategory
+			: null
+	const filtering = Boolean(search || category)
 	// "skip" comes straight from the URL, so anyone can put anything in it.
 	// Anything that isn't a sensible whole number becomes 0 instead of being
 	// passed to the database (which would throw and show an error page).
@@ -67,7 +82,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 		Number.isSafeInteger(requestedSkip) && requestedSkip > 0
 			? Math.min(requestedSkip, 100_000)
 			: 0
-	const pageSize = search
+	const pageSize = filtering
 		? SEARCH_PAGE_SIZE
 		: skip === 0
 			? FIRST_PAGE_SIZE
@@ -75,15 +90,18 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 	const found = await prisma.article.findMany({
 		// Only admin-approved articles are public.
-		where: search
-			? {
-					status: 'APPROVED',
-					OR: [
-						{ title: { contains: search } },
-						{ content: { contains: search } },
-					],
-				}
-			: { status: 'APPROVED' },
+		where: {
+			status: 'APPROVED',
+			...(category ? { category } : {}),
+			...(search
+				? {
+						OR: [
+							{ title: { contains: search } },
+							{ content: { contains: search } },
+						],
+					}
+				: {}),
+		},
 		orderBy: { createdAt: 'desc' },
 		skip,
 		// Fetch one extra to know if there's a next page, without a second query.
@@ -104,13 +122,16 @@ export async function loader({ request }: Route.LoaderArgs) {
 	const articles = found.slice(0, pageSize).map((article, index) => ({
 		...article,
 		content:
-			skip === 0 && !search && index === 0 ? article.content.slice(0, 320) : '',
+			skip === 0 && !filtering && index === 0
+				? article.content.slice(0, 320)
+				: '',
 	}))
 
 	return {
 		articles,
 		hasMore: found.length > pageSize,
 		search,
+		category,
 	}
 }
 
@@ -181,7 +202,8 @@ function HomeCta() {
 }
 
 export default function Index({ loaderData }: Route.ComponentProps) {
-	const { search } = loaderData
+	const { search, category } = loaderData
+	const filtering = Boolean(search || category)
 	const fetcher = useFetcher<typeof loader>()
 	const [articles, setArticles] = useState(loaderData.articles)
 	const [hasMore, setHasMore] = useState(loaderData.hasMore)
@@ -219,6 +241,7 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 			if (entries[0]?.isIntersecting && fetcher.state === 'idle') {
 				const params = new URLSearchParams()
 				if (search) params.set('search', search)
+				if (category) params.set('category', category)
 				params.set('skip', String(articles.length))
 				// "?index" targets this index route's loader; without it the
 				// request resolves to the parent layout and no articles come back.
@@ -228,33 +251,75 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 		observer.observe(sentinel)
 		return () => observer.disconnect()
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [hasMore, articles.length, search])
+	}, [hasMore, articles.length, search, category])
 
-	const headline = search ? undefined : articles[0]
-	const rest = search ? articles : articles.slice(1)
+	const headline = filtering ? undefined : articles[0]
+	const rest = filtering ? articles : articles.slice(1)
 
 	return (
 		<main className="container py-10">
 			<h1 className="sr-only">
 				{search
 					? `Search results for "${search}"`
-					: 'Transformers.Games - Transformers toys, media and games news'}
+					: category
+						? `${getCategory(category)?.label} articles`
+						: 'Transformers.Games - Transformers toys, media and games news'}
 			</h1>
-			{search ? (
-				<div className="glass mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 backdrop-blur-xl">
-					<p className="text-body-xs flex items-center gap-2">
-						<Icon name="magnifying-glass" className="text-muted-foreground" />
-						<span>
-							<strong>{articles.length}</strong> result
-							{articles.length === 1 ? '' : 's'} for <strong>"{search}"</strong>
-						</span>
-					</p>
-					<Link
-						to="/"
-						className="text-muted-foreground hover:text-foreground text-body-xs"
+			{filtering ? (
+				<div className="glass mb-8 flex flex-col gap-3 rounded-2xl px-4 py-3 backdrop-blur-xl">
+					<div className="flex flex-wrap items-center justify-between gap-3">
+						<p className="text-body-xs flex items-center gap-2">
+							<Icon name="magnifying-glass" className="text-muted-foreground" />
+							<span>
+								<strong>{articles.length}</strong>
+								{hasMore ? '+' : ''} result
+								{articles.length === 1 && !hasMore ? '' : 's'}
+								{search ? (
+									<>
+										{' '}
+										for <strong>"{search}"</strong>
+									</>
+								) : null}
+								{category ? (
+									<>
+										{' '}
+										in <strong>{getCategory(category)?.label}</strong>
+									</>
+								) : null}
+							</span>
+						</p>
+						<Link
+							to="/"
+							className="text-muted-foreground hover:text-foreground text-body-xs"
+						>
+							Clear {search ? 'search' : 'filter'}
+						</Link>
+					</div>
+					<nav
+						aria-label="Filter by category"
+						className="flex flex-wrap items-center gap-2"
 					>
-						Clear search
-					</Link>
+						{[{ slug: null, label: 'All' }, ...CATEGORIES].map((option) => {
+							const params = new URLSearchParams()
+							if (search) params.set('search', search)
+							if (option.slug) params.set('category', option.slug)
+							const active = (option.slug ?? null) === category
+							return (
+								<Link
+									key={option.slug ?? 'all'}
+									to={params.size ? `/?${params}` : '/'}
+									aria-current={active ? 'true' : undefined}
+									className={`font-display text-body-2xs rounded-full px-3 py-1 font-bold tracking-wide uppercase backdrop-blur-xl transition-colors ${
+										active
+											? 'glass-strong dark:text-energon text-teal-700'
+											: 'glass hover:border-energon/50'
+									}`}
+								>
+									{option.label}
+								</Link>
+							)
+						})}
+					</nav>
 				</div>
 			) : null}
 
@@ -331,31 +396,34 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 						className="text-muted-foreground size-8"
 					/>
 					<p className="text-muted-foreground">
-						{search
-							? `No articles match "${search}".`
+						{filtering
+							? `No ${category ? getCategory(category)?.label : ''} articles match${search ? ` "${search}"` : ''}.`.replace(
+									'  ',
+									' ',
+								)
 							: 'No articles have been published yet.'}
 					</p>
-					{search ? (
+					{filtering ? (
 						<Button asChild variant="secondary" size="sm">
-							<Link to="/">Clear search</Link>
+							<Link to="/">Clear {search ? 'search' : 'filter'}</Link>
 						</Button>
 					) : null}
 				</div>
 			) : null}
 
-			{!search && rest.length > 0 ? (
+			{!filtering && rest.length > 0 ? (
 				<div className="mb-5 flex flex-wrap items-center justify-between gap-3">
 					<h2 className="text-h6 text-muted-foreground font-display tracking-wide uppercase">
 						Trending across every category
 					</h2>
 					<div className="flex flex-wrap gap-2">
-						{CATEGORIES.map((category) => (
+						{CATEGORIES.map((option) => (
 							<Link
-								key={category.slug}
-								to={`/${category.slug}`}
+								key={option.slug}
+								to={`/${option.slug}`}
 								className="glass hover:border-energon/50 font-display text-body-2xs rounded-full px-3 py-1 font-bold tracking-wide uppercase backdrop-blur-xl transition-colors"
 							>
-								{category.label}
+								{option.label}
 							</Link>
 						))}
 					</div>
@@ -364,7 +432,7 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 
 			<ul
 				className={
-					search
+					filtering
 						? 'grid gap-6 sm:grid-cols-2 lg:grid-cols-4'
 						: 'grid gap-6 sm:grid-cols-2 lg:auto-rows-[240px] lg:grid-cols-5'
 				}
@@ -372,7 +440,7 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 				{rest.map((article, i) => {
 					// Only the first card gets the large 2x2 slot; everything after
 					// it flows in rows of five.
-					const isFeature = !search && i === 0
+					const isFeature = !filtering && i === 0
 
 					if (isFeature) {
 						return (

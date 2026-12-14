@@ -160,6 +160,7 @@ export default function HeaderWithSearch() {
 					<SearchBar
 						status="idle"
 						action="/"
+						categories={CATEGORIES}
 						autoFocus
 						inputClassName="border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
 					/>

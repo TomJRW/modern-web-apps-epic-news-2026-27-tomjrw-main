@@ -156,3 +156,88 @@ test.describe('Response headers', () => {
 		expect(Number(headers['ratelimit-limit'])).toBeGreaterThan(0)
 	})
 })
+
+test.describe('Spam bots and account creation', () => {
+	test('signup, login and comment forms carry honeypot fields', async ({
+		browser,
+		page,
+	}) => {
+		for (const path of ['/signup', '/login']) {
+			await page.goto(path, { waitUntil: 'networkidle' })
+			await expect(page.locator('input[name="name__confirm"]')).toHaveCount(1)
+		}
+		const context = await loginAs(browser, 'reader')
+		const commentPage = await context.newPage()
+		await commentPage.goto(await firstArticlePath(context), {
+			waitUntil: 'networkidle',
+		})
+		await expect(
+			commentPage.locator('form#comment-form input[name="name__confirm"]'),
+		).toHaveCount(1)
+		await context.close()
+	})
+
+	test('a comment with the honeypot filled in (a bot) is refused', async ({
+		browser,
+	}) => {
+		const context = await loginAs(browser, 'reader')
+		const page = await context.newPage()
+		const article = await firstArticlePath(context)
+		await page.goto(article, { waitUntil: 'networkidle' })
+		const fields = await page
+			.locator('form#comment-form')
+			.evaluate((form: HTMLFormElement) =>
+				Object.fromEntries(
+					[...new FormData(form).entries()].map(([k, v]) => [k, String(v)]),
+				),
+			)
+		const response = await context.request.post(article, {
+			form: {
+				...fields,
+				intent: 'create-comment',
+				content: 'Buy cheap things at spam.example',
+				name__confirm: 'I am a bot',
+			},
+			maxRedirects: 0,
+		})
+		expect(response.status()).toBe(400)
+		await context.close()
+	})
+
+	test('a reply to a comment that does not exist is refused', async ({
+		browser,
+	}) => {
+		const context = await loginAs(browser, 'reader')
+		const page = await context.newPage()
+		const article = await firstArticlePath(context)
+		await page.goto(article, { waitUntil: 'networkidle' })
+		const fields = await page
+			.locator('form#comment-form')
+			.evaluate((form: HTMLFormElement) =>
+				Object.fromEntries(
+					[...new FormData(form).entries()].map(([k, v]) => [k, String(v)]),
+				),
+			)
+		const response = await context.request.post(article, {
+			form: {
+				...fields,
+				intent: 'create-comment',
+				content: 'A reply to nothing',
+				parentId: 'no-such-comment-id',
+			},
+			maxRedirects: 0,
+		})
+		expect(response.status()).toBe(404)
+		await context.close()
+	})
+
+	test('signup needs an email check before an account exists', async ({
+		page,
+	}) => {
+		// Creating an account never logs you in directly: the form sends a
+		// verification code to the email address first.
+		await page.goto('/signup', { waitUntil: 'networkidle' })
+		await expect(page.getByRole('textbox', { name: /email/i })).toBeVisible()
+		await expect(page.getByLabel(/password/i)).toHaveCount(0)
+	})
+})

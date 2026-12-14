@@ -190,3 +190,22 @@ Current state: unit tests 27/27, e2e 20/20, `test:safeguards` 64/64. Keep them g
 `docs/roles-and-sso-proof.md`, `docs/docker-setup.md`, `docs/design.md`,
 `docs/devlog.md`, `TODO.md` (open work: real SSO, enforcing the CSP, running
 the safeguards against a production build).
+
+## Comments, spam and article images
+
+- Comment and reply forms submit through `useFetcher` (`articles.$articleId.tsx`)
+  so a sent reply shows at once, greyed out and marked "Awaiting approval", and
+  the reply box closes. Clear only the textarea after sending: `form.reset()`
+  also wipes the hidden CSRF and honeypot fields and the next send gets a 403.
+- Spam protection on comments: CSRF token, honeypot fields (`HoneypotInputs` +
+  `checkHoneypot`), a limit of 5 comments a minute and 20 waiting for approval
+  per user, and a check that a reply targets a published top-level comment on
+  the same article. Account creation: `/signup` sends an email verification
+  code first, with CSRF, honeypot and a 10-per-minute rate limit.
+- Search can be narrowed with `?category=toys|media|games` (unknown values are
+  ignored). The header search has a category dropdown.
+- Article images can be uploaded or given as a link. Links are downloaded by
+  the server and stored as its own copy (`app/utils/remote-image.server.ts`),
+  with SSRF protection (no private addresses, redirects re-checked, type and
+  3 MB limits). Don't label new editor fields with the word "image": the e2e
+  tests find the file inputs with `getByLabel('image')`.

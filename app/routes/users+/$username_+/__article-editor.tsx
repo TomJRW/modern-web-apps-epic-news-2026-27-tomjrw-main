@@ -19,6 +19,7 @@ import { floatingToolbarClassName } from '#app/components/floating-toolbar.tsx'
 import { ErrorList, Field, TextareaField } from '#app/components/forms.tsx'
 import { Button } from '#app/components/ui/button.tsx'
 import { Icon } from '#app/components/ui/icon.tsx'
+import { Input } from '#app/components/ui/input.tsx'
 import { Label } from '#app/components/ui/label.tsx'
 import { StatusButton } from '#app/components/ui/status-button.tsx'
 import { Textarea } from '#app/components/ui/textarea.tsx'
@@ -42,6 +43,16 @@ const ImageFieldsetSchema = z.object({
 			return !file || file.size <= MAX_UPLOAD_SIZE
 		}, 'File size must be less than 3MB'),
 	altText: z.string().optional(),
+	// Or a link to an image somewhere else: the server downloads its own copy.
+	url: z
+		.string()
+		.max(500)
+		.url('Enter a full link, like https://example.com/picture.jpg')
+		.refine(
+			(value) => /^https?:\/\//i.test(value),
+			'Links must start with http:// or https://',
+		)
+		.optional(),
 })
 
 export type ImageFieldset = z.infer<typeof ImageFieldsetSchema>
@@ -119,7 +130,10 @@ export function ArticleEditor({
 									</option>
 								))}
 							</select>
-							<ErrorList errors={fields.category.errors} id={fields.category.errorId} />
+							<ErrorList
+								errors={fields.category.errors}
+								id={fields.category.errorId}
+							/>
 						</div>
 						<TextareaField
 							labelProps={{ children: 'Content' }}
@@ -293,6 +307,18 @@ function ImageChooser({
 							id={fields.altText.errorId}
 							errors={fields.altText.errors}
 						/>
+					</div>
+					<Label htmlFor={fields.url.id}>Or paste a link to a picture</Label>
+					<Input
+						{...getInputProps(fields.url, { type: 'url' })}
+						key={fields.url.key}
+						placeholder="https://example.com/picture.jpg"
+					/>
+					<p className="text-muted-foreground text-body-2xs px-1 pt-1">
+						JPG, PNG, GIF, WebP or AVIF, up to 3 MB. We save our own copy.
+					</p>
+					<div className="min-h-[32px] px-4 pt-1 pb-3">
+						<ErrorList id={fields.url.errorId} errors={fields.url.errors} />
 					</div>
 				</div>
 			</div>
