@@ -154,3 +154,7 @@ server-build/
 app/components/ui/icons/sprite.svg
 app/components/ui/icons/types.ts
 /safeguards-report
+
+# Runtime cache database (recreated automatically; changes on every run)
+/other/cache.db
+/other/cache.db-*
