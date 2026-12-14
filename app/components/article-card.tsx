@@ -16,8 +16,11 @@ export interface ArticleCardData {
 
 const categoryPillClass: Record<string, string> = {
 	toys: 'text-energon',
-	media: 'text-primary',
-	games: 'text-violet-300',
+	// text-primary is near-black in light mode, so Media pills looked unlike the
+	// other categories there. Blue keeps the dark-mode look; violet-300 was too
+	// pale on the light pill, so Games gets a darker violet in light mode.
+	media: 'text-blue-600 dark:text-blue-400',
+	games: 'text-violet-600 dark:text-violet-300',
 }
 
 function CategoryPill({ category }: { category: string }) {
