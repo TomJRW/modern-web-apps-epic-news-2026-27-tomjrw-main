@@ -33,6 +33,9 @@ const TokenResponseSchema = z.object({ access_token: z.string() })
 const UserInfoSchema = z.object({
 	sub: z.string(),
 	email: z.string().email(),
+	// Google sends a boolean; some providers send the strings "true"/"false";
+	// Microsoft's user info endpoint does not send it at all.
+	email_verified: z.union([z.boolean(), z.enum(['true', 'false'])]).optional(),
 	name: z.string().optional(),
 	preferred_username: z.string().optional(),
 	picture: z.string().optional(),
@@ -62,6 +65,9 @@ class OIDCStrategy extends Strategy<ProviderUser, { accessToken: string }> {
 			return {
 				id: profile.sub,
 				email: profile.email,
+				// Missing means "not confirmed", never "confirmed".
+				emailVerified:
+					profile.email_verified === true || profile.email_verified === 'true',
 				name: profile.name,
 				username:
 					profile.preferred_username?.split('@')[0] ??

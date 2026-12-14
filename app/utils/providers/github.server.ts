@@ -83,14 +83,16 @@ export class GitHubProvider implements AuthProvider {
 				)
 				const rawEmails = await emailsResponse.json()
 				const emails = GitHubEmailsResponseSchema.parse(rawEmails)
-				const email = emails.find((e) => e.primary)?.email
+				// only a primary email GitHub has verified can be trusted
+				const email = emails.find((e) => e.primary && e.verified)?.email
 				if (!email) {
-					throw new Error('Email not found')
+					throw new Error('Verified primary email not found')
 				}
 
 				return {
 					id: user.id,
 					email,
+					emailVerified: true,
 					name: user.name,
 					username: user.login,
 					imageUrl: user.avatar_url,

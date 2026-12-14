@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker'
 import { generateTOTP } from '#app/utils/totp.server.ts'
-import { expect, test } from '#tests/playwright-utils.ts'
+import { expect, openUserMenu, test } from '#tests/playwright-utils.ts'
 
 test('Users can add 2FA to their account and use it when logging in', async ({
 	page,
@@ -37,7 +37,7 @@ test('Users can add 2FA to their account and use it when logging in', async ({
 	await expect(main).toHaveText(/You have enabled two-factor authentication./i)
 	await expect(main.getByRole('link', { name: /disable 2fa/i })).toBeVisible()
 
-	await page.getByRole('link', { name: 'User menu' }).click()
+	await openUserMenu(page, /logout/i)
 	await page.getByRole('menuitem', { name: /logout/i }).click()
 	await expect(page).toHaveURL(`/`)
 

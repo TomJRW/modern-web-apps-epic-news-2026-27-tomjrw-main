@@ -8,6 +8,12 @@ export type ProviderUser = {
 	username?: string
 	name?: string
 	imageUrl?: string
+	/**
+	 * True only when the provider has confirmed the user controls this email
+	 * address. An existing account is only linked to a sign-in by email when
+	 * this is true, so an unverified email can't be used to take over an account.
+	 */
+	emailVerified?: boolean
 }
 
 export interface AuthProvider {

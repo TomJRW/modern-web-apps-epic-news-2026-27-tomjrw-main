@@ -7,15 +7,23 @@ import {
 
 // Local stand-ins for the Google and Microsoft sign-in APIs, used whenever
 // the matching *_CLIENT_ID env var starts with "MOCK_" (the default in
-// .env.example). Each provider hands back one fixed demo person so the
+// .env.example). Google's mock confirms its email like the real one does; the
+// Microsoft mock leaves email_verified out, like Microsoft's real endpoint. Each provider hands back one fixed demo person so the
 // "sign in with ..." flow can be exercised end to end without real OAuth apps.
 const mockPeople: Record<
 	string,
-	{ sub: string; email: string; name: string; preferred_username: string }
+	{
+		sub: string
+		email: string
+		email_verified?: boolean
+		name: string
+		preferred_username: string
+	}
 > = {
 	google: {
 		sub: 'mock-google-1001',
 		email: 'gia.google@example.com',
+		email_verified: true,
 		name: 'Gia Google',
 		preferred_username: 'gia_google',
 	},

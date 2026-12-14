@@ -12,6 +12,9 @@ real - no code changes needed, only credentials:
       `<site address>/auth/google/callback`
 - [ ] **Microsoft** - register an app (Microsoft Entra admin centre > App
       registrations). Redirect URI: `<site address>/auth/microsoft/callback`
+- [ ] **GitHub only:** also set `GITHUB_TOKEN` to a personal access token with no
+      scopes. The Connections page uses it to look up GitHub usernames; without
+      it that page shows "Unknown".
 - [ ] Put the values in a `.env` file next to `docker-compose.yml` (it is
       git-ignored - never commit it):
       - `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI`
@@ -33,3 +36,13 @@ been tested - only the mocked one.
 - [ ] Run `npm run test:safeguards` against the production build.
 - [ ] Remove or install the unused `ParallaxBackground` component - it is the
       one remaining type-check error.
+
+## Single sign-on: how accounts are linked (done)
+
+- [x] A sign-in is only linked to an existing account with the same email if
+      the provider says the email is verified (`emailVerified`). GitHub (primary
+      verified email) and Google (`email_verified`) qualify. Microsoft does not
+      send the claim, so Microsoft users with an existing account are asked to
+      log in with their password and connect Microsoft from Settings >
+      Connections. Covered by tests in
+      `app/routes/_auth+/auth.$provider.callback.test.ts`.

@@ -7,6 +7,7 @@ import { twoFAVerificationType } from '#app/routes/settings+/profile.two-factor.
 import { getSessionExpirationDate, sessionKey } from '#app/utils/auth.server.ts'
 import { GITHUB_PROVIDER_NAME } from '#app/utils/connections.tsx'
 import { prisma } from '#app/utils/db.server.ts'
+import { googleConfig } from '#app/utils/providers/oidc.server.ts'
 import { authSessionStorage } from '#app/utils/session.server.ts'
 import { generateTOTP } from '#app/utils/totp.server.ts'
 import { createUser } from '#tests/db-utils.ts'
@@ -211,11 +212,81 @@ test('if a user is not logged in, but the connection exists and they have enable
 	expect(response).toHaveRedirect(`/verify?${searchParams}`)
 })
 
+// --- Account linking by email only happens for provider-verified emails ---
+
+const MOCK_GOOGLE_EMAIL = 'gia.google@example.com'
+
+test('Google: an existing user is linked when Google says the email is verified', async () => {
+	const { userId } = await setupUser({
+		...createUser(),
+		email: MOCK_GOOGLE_EMAIL,
+	})
+	const request = await setupRequest({ provider: 'google' })
+	const response = await loader({
+		request,
+		params: { provider: 'google' },
+		context: {},
+	})
+	expect(response).toHaveRedirect('/')
+	const connection = await prisma.connection.findFirst({
+		select: { id: true },
+		where: { userId, providerName: 'google' },
+	})
+	expect(connection, 'the connection should be created').toBeTruthy()
+	await expect(response).toHaveSessionForUser(userId)
+})
+
+test('Google: an existing user is NOT linked when the email is unverified', async () => {
+	server.use(
+		http.get(googleConfig.userInfoEndpoint, () =>
+			Response.json({
+				sub: 'attacker-sub',
+				email: MOCK_GOOGLE_EMAIL,
+				email_verified: false,
+			}),
+		),
+	)
+	const { userId } = await setupUser({
+		...createUser(),
+		email: MOCK_GOOGLE_EMAIL,
+	})
+	const request = await setupRequest({ provider: 'google' })
+	const response = await loader({
+		request,
+		params: { provider: 'google' },
+		context: {},
+	})
+	invariant(response instanceof Response, 'response should be a Response')
+	expect(response).toHaveRedirect('/login')
+	await expect(response).toSendToast(
+		expect.objectContaining({ title: 'Sign in to connect', type: 'error' }),
+	)
+	expect(response.headers.get('set-cookie') ?? '').not.toContain('en_session')
+	expect(await prisma.connection.count({ where: { userId } })).toBe(0)
+})
+
+test('Microsoft: it sends no email_verified claim, so an existing user is NOT linked', async () => {
+	const { userId } = await setupUser({
+		...createUser(),
+		email: 'miles.microsoft@example.com',
+	})
+	const request = await setupRequest({ provider: 'microsoft' })
+	const response = await loader({
+		request,
+		params: { provider: 'microsoft' },
+		context: {},
+	})
+	invariant(response instanceof Response, 'response should be a Response')
+	expect(response).toHaveRedirect('/login')
+	expect(await prisma.connection.count({ where: { userId } })).toBe(0)
+})
+
 async function setupRequest({
 	sessionId,
 	code = faker.string.uuid(),
-}: { sessionId?: string; code?: string } = {}) {
-	const url = new URL(ROUTE_PATH, BASE_URL)
+	provider = 'github',
+}: { sessionId?: string; code?: string; provider?: string } = {}) {
+	const url = new URL(`/auth/${provider}/callback`, BASE_URL)
 	const state = faker.string.uuid()
 	url.searchParams.set('state', state)
 	url.searchParams.set('code', code)
@@ -225,7 +296,7 @@ async function setupRequest({
 		await authSessionStorage.commitSession(authSession)
 	const searchParams = new URLSearchParams({ code, state })
 	let authCookie = new SetCookie({
-		name: 'github',
+		name: provider,
 		value: searchParams.toString(),
 		path: '/',
 		sameSite: 'Lax',

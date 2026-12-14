@@ -1,4 +1,4 @@
-import { test as base, type Response } from '@playwright/test'
+import { test as base, type Page, type Response } from '@playwright/test'
 import { type User as UserModel } from '@prisma/client'
 import { href, type Register } from 'react-router'
 import * as setCookieParser from 'set-cookie-parser'
@@ -25,6 +25,8 @@ type GetOrInsertUserOptions = {
 	username?: UserModel['username']
 	password?: string
 	email?: UserModel['email']
+	/** Role to give the new user. Defaults to a plain reader ('user'). */
+	role?: 'user' | 'editor' | 'admin'
 }
 
 type User = {
@@ -39,6 +41,7 @@ async function getOrInsertUser({
 	username,
 	password,
 	email,
+	role = 'user',
 }: GetOrInsertUserOptions = {}): Promise<User> {
 	const select = { id: true, email: true, username: true, name: true }
 	if (id) {
@@ -57,11 +60,31 @@ async function getOrInsertUser({
 				...userData,
 				email,
 				username,
-				roles: { connect: { name: 'user' } },
+				roles: { connect: { name: role } },
 				password: { create: { hash: await getPasswordHash(password) } },
 			},
 		})
 	}
+}
+
+/**
+ * Opens the account dropdown in the header and returns once `itemName` is
+ * ready to click. Pages re-render after a form submit (which can close the
+ * menu again) and a click before the page is interactive is lost, so this
+ * keeps opening the menu until the item is still there after its opening
+ * animation has finished.
+ */
+export async function openUserMenu(page: Page, itemName: RegExp) {
+	await page.waitForLoadState('networkidle')
+	const item = page.getByRole('menuitem', { name: itemName })
+	await expect(async () => {
+		if (!(await item.isVisible())) {
+			await page.getByRole('link', { name: 'User menu' }).click()
+		}
+		await expect(item).toBeVisible({ timeout: 1000 })
+		await page.waitForTimeout(400) // let the opening animation finish
+		await expect(item).toBeVisible({ timeout: 1000 })
+	}).toPass({ timeout: 10_000 })
 }
 
 export type AppPages = keyof Register['pages']

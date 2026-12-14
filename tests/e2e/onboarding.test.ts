@@ -13,6 +13,7 @@ import { readEmail } from '#tests/mocks/utils.ts'
 import {
 	createUser,
 	expect,
+	openUserMenu,
 	test as base,
 	type AppPages,
 } from '#tests/playwright-utils.ts'
@@ -50,7 +51,11 @@ test('onboarding with link', async ({ page, navigate, getOnboardingData }) => {
 
 	await navigate('/')
 
-	await page.getByRole('link', { name: /log in/i }).click()
+	// the homepage also has a "Log in" call-to-action and a footer link
+	await page
+		.getByRole('banner')
+		.getByRole('link', { name: /log in/i })
+		.click()
 	await expect(page).toHaveURL(`/login`)
 
 	const createAccountLink = page.getByRole('link', {
@@ -104,12 +109,12 @@ test('onboarding with link', async ({ page, navigate, getOnboardingData }) => {
 
 	await expect(page).toHaveURL(`/`)
 
-	await page.getByRole('link', { name: 'User menu' }).click()
+	await openUserMenu(page, /profile/i)
 	await page.getByRole('menuitem', { name: /profile/i }).click()
 
 	await expect(page).toHaveURL(`/users/${onboardingData.username}`)
 
-	await page.getByRole('link', { name: 'User menu' }).click()
+	await openUserMenu(page, /logout/i)
 	await page.getByRole('menuitem', { name: /logout/i }).click()
 	await expect(page).toHaveURL(`/`)
 })

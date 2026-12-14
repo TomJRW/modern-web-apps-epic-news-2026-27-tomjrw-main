@@ -126,12 +126,25 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 		return makeSession({ request, userId: existingConnection.userId })
 	}
 
-	// if the email matches a user in the db, then link the account and
+	// if the (provider-verified) email matches a user in the db, link the account and
 	// make a new session
 	const user = await prisma.user.findUnique({
 		select: { id: true },
-		where: { email: profile.email.toLowerCase() },
+		where: { email: normalizeEmail(profile.email) },
 	})
+	if (user && profile.emailVerified !== true) {
+		// Never link by an email the provider hasn't confirmed: anyone could set
+		// someone else's address on a provider account and take over the user.
+		return redirectWithToast(
+			'/login',
+			{
+				title: 'Sign in to connect',
+				description: `An account with this email already exists. Log in with your password, then connect ${label} from Settings > Connections.`,
+				type: 'error',
+			},
+			{ headers: destroyRedirectTo },
+		)
+	}
 	if (user) {
 		await prisma.connection.create({
 			data: {

@@ -12,7 +12,9 @@ export default defineConfig({
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 2 : 0,
-	workers: process.env.CI ? 1 : undefined,
+	// One worker everywhere: the tests share one database, and the GitHub mock
+	// stores its fake users in one file, so parallel workers collide at random.
+	workers: 1,
 	reporter: 'html',
 	use: {
 		baseURL: `http://localhost:${PORT}/`,

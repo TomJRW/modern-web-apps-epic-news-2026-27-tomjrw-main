@@ -8,7 +8,8 @@ test('Users can create article with an image', async ({
 	navigate,
 	login,
 }) => {
-	const user = await login()
+	// only admins can create articles directly (editors need approval)
+	const user = await login({ role: 'admin' })
 	await navigate('/users/:username/articles', { username: user.username })
 
 	const newArticle = createArticle()
@@ -31,9 +32,7 @@ test('Users can create article with an image', async ({
 	await expect(
 		page.getByRole('heading', { name: newArticle.title }),
 	).toBeVisible()
-	await expect(
-		page.getByRole('region', { name: newArticle.title }).getByAltText(altText),
-	).toBeVisible()
+	await expect(page.getByAltText(altText)).toBeVisible()
 })
 
 test('Users can create article with multiple images', async ({
@@ -41,7 +40,8 @@ test('Users can create article with multiple images', async ({
 	navigate,
 	login,
 }) => {
-	const user = await login()
+	// only admins can create articles directly (editors need approval)
+	const user = await login({ role: 'admin' })
 	await navigate('/users/:username/articles', { username: user.username })
 
 	const newArticle = createArticle()
@@ -77,7 +77,8 @@ test('Users can create article with multiple images', async ({
 })
 
 test('Users can edit article image', async ({ page, navigate, login }) => {
-	const user = await login()
+	// only admins can create articles directly (editors need approval)
+	const user = await login({ role: 'admin' })
 
 	const article = await prisma.article.create({
 		select: { id: true },
@@ -106,7 +107,8 @@ test('Users can edit article image', async ({ page, navigate, login }) => {
 })
 
 test('Users can delete article image', async ({ page, navigate, login }) => {
-	const user = await login()
+	// only admins can create articles directly (editors need approval)
+	const user = await login({ role: 'admin' })
 
 	const article = await prisma.article.create({
 		select: { id: true, title: true },
@@ -121,11 +123,9 @@ test('Users can delete article image', async ({ page, navigate, login }) => {
 	})
 
 	await expect(page.getByRole('heading', { name: article.title })).toBeVisible()
-	const images = page
-		.getByRole('region', { name: article.title })
-		.getByRole('list')
-		.getByRole('listitem')
-		.getByRole('img')
+	// the article gallery: a hero image, then any further images as thumbnails
+	// eslint-disable-next-line playwright/no-raw-locators -- the gallery has no accessible name
+	const images = page.locator('#gallery').getByRole('img')
 	await expect(images).toHaveCount(1)
 	await page.getByRole('link', { name: 'Edit', exact: true }).click()
 	await page.getByRole('button', { name: 'remove image' }).click()
