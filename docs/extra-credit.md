@@ -22,7 +22,7 @@ All five extra-credit items from the guide's "Wrapping up" section are in the si
 
 **How to try it.** Log out, go to `/signup`, click the GitHub button, approve, and finish the form (name, accept terms, "Create an account"). The account menu then gives profile, email and password changes, connections (Settings → Connections), data download, sessions and account deletion.
 
-**Google (real, done).** A Google Cloud project with an OAuth consent screen (External, in testing mode, one test user) and a web client with the callback `http://localhost:3000/auth/google/callback` was set up; the client ID and secret are in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. A real sign-in reached the account form with the real Google name and email.
+**Google (real, done).** A Google Cloud project (owned by a dedicated neutral Google account) with an OAuth consent screen (External, in testing mode, one test user) and a web client with the callback `http://localhost:3000/auth/google/callback` was set up; the client ID and secret are in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. A real sign-in reached the account form with the real Google name and email.
 
 **Not done.** Microsoft has not been run against a real app (steps are in `TODO.md`).
 

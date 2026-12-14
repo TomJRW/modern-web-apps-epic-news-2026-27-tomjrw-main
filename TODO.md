@@ -43,7 +43,7 @@ been tested - only the mocked one.
       `http://localhost:3600/...`. A real sign-in reached the onboarding form with
       the real GitHub name, avatar and verified email. Real sign-in needs the
       `user:email` scope (fixed in `github.server.ts`; the mock hid this).
-- [x] **Google works for real** (local). A Google Cloud project, consent screen
+- [x] **Google works for real** (local). The Google Cloud project is owned by a dedicated neutral Google account (not a personal one), so no personal address appears on it. A Google Cloud project, consent screen
       (External, one test user) and web OAuth client were created, with callbacks
       `http://localhost:3000/...` and `http://localhost:3600/...`. A real sign-in
       reached the new-account form with the real Google name and email. While
