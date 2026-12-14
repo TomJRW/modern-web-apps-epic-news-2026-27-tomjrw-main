@@ -4,7 +4,7 @@ All five extra-credit items from the guide's "Wrapping up" section are in the si
 
 | Extra credit | Status | Where |
 |---|---|---|
-| Single sign-on | Done. GitHub works with a real GitHub app; Google and Microsoft are built and tested with mock providers | `app/utils/providers/`, `app/routes/_auth+/`, `docs/roles-and-sso-proof.md` |
+| Single sign-on | Done. GitHub and Google work with real apps; Microsoft is built and tested with a mock provider | `app/utils/providers/`, `app/routes/_auth+/`, `docs/roles-and-sso-proof.md` |
 | Advanced grid layout | Done | `app/routes/_marketing+/index.tsx`, `app/components/article-card.tsx` |
 | Light and dark mode setup | Done | `app/components/shared-layout/Document.tsx`, `app/styles/tailwind.css` |
 | Light and dark mode, server to client | Done | `app/__root.server.tsx`, `app/root.tsx`, `app/routes/resources+/theme-switch.tsx` |
@@ -22,7 +22,9 @@ All five extra-credit items from the guide's "Wrapping up" section are in the si
 
 **How to try it.** Log out, go to `/signup`, click the GitHub button, approve, and finish the form (name, accept terms, "Create an account"). The account menu then gives profile, email and password changes, connections (Settings → Connections), data download, sessions and account deletion.
 
-**Not done.** Google and Microsoft have not been run against real apps (steps are in `TODO.md`).
+**Google (real, done).** A Google Cloud project with an OAuth consent screen (External, in testing mode, one test user) and a web client with the callback `http://localhost:3000/auth/google/callback` was set up; the client ID and secret are in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. A real sign-in reached the account form with the real Google name and email.
+
+**Not done.** Microsoft has not been run against a real app (steps are in `TODO.md`).
 
 ## 2. Advanced grid layout
 

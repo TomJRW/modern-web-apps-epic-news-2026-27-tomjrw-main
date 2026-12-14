@@ -43,7 +43,12 @@ been tested - only the mocked one.
       `http://localhost:3600/...`. A real sign-in reached the onboarding form with
       the real GitHub name, avatar and verified email. Real sign-in needs the
       `user:email` scope (fixed in `github.server.ts`; the mock hid this).
-- [ ] Google: not set up yet.
+- [x] **Google works for real** (local). A Google Cloud project, consent screen
+      (External, one test user) and web OAuth client were created, with callbacks
+      `http://localhost:3000/...` and `http://localhost:3600/...`. A real sign-in
+      reached the new-account form with the real Google name and email. While
+      the app is in "Testing", only listed test users can sign in; publish the
+      app (or add users) before sharing it.
 - [ ] Microsoft: not set up yet.
 - [ ] Production: register the same apps again with the real domain's callback URLs.
 

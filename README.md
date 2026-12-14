@@ -187,7 +187,7 @@ OAuth app with each provider, set its callback to
 `<site address>/auth/<provider>/callback`, and put the client ID, secret and
 redirect URI in a git-ignored `.env` (names in `.env.example`; GitHub also
 wants `GITHUB_TOKEN`). A client ID starting with `MOCK_` keeps the fake
-provider. GitHub has been tested for real; Google and Microsoft have not. A
+provider. GitHub and Google have been tested for real; Microsoft has not. A
 sign-in is only linked to an existing account by email when the provider says
 the email is verified. Step by step: [`TODO.md`](TODO.md).
 
