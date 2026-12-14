@@ -37,6 +37,17 @@ been tested - only the mocked one.
 - [ ] Remove or install the unused `ParallaxBackground` component - it is the
       one remaining type-check error.
 
+## Single sign-on: status (14 Dec 2026)
+
+- [x] **GitHub works for real** (local). An OAuth app "Transformers.Games (local)"
+      was registered; callbacks `http://localhost:3000/...` and
+      `http://localhost:3600/...`. A real sign-in reached the onboarding form with
+      the real GitHub name, avatar and verified email. Real sign-in needs the
+      `user:email` scope (fixed in `github.server.ts`; the mock hid this).
+- [ ] Google: not set up yet.
+- [ ] Microsoft: not set up yet.
+- [ ] Production: register the same apps again with the real domain's callback URLs.
+
 ## Single sign-on: how accounts are linked (done)
 
 - [x] A sign-in is only linked to an existing account with the same email if

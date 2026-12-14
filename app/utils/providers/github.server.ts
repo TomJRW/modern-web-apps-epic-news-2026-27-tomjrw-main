@@ -57,6 +57,9 @@ export class GitHubProvider implements AuthProvider {
 				clientId: process.env.GITHUB_CLIENT_ID,
 				clientSecret: process.env.GITHUB_CLIENT_SECRET,
 				redirectURI: process.env.GITHUB_REDIRECT_URI,
+				// Without this GitHub refuses /user/emails (the mocks hide that), so
+				// real sign-in fails before an account can be found or created.
+				scopes: ['user:email'],
 			},
 			async ({ tokens }) => {
 				// we need to fetch the user and the emails separately, this is a change in remix-auth-github
@@ -81,6 +84,11 @@ export class GitHubProvider implements AuthProvider {
 						},
 					},
 				)
+				if (!emailsResponse.ok) {
+					throw new Error(
+						`GitHub emails request failed (${emailsResponse.status}); is the user:email scope granted?`,
+					)
+				}
 				const rawEmails = await emailsResponse.json()
 				const emails = GitHubEmailsResponseSchema.parse(rawEmails)
 				// only a primary email GitHub has verified can be trusted
