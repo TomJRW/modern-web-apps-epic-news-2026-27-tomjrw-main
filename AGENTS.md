@@ -96,9 +96,27 @@ npm run validate         # typecheck + lint + unit + e2e, all together
 npm run test:safeguards  # security/validation/performance checks against a RUNNING site
                          # (SAFEGUARDS_BASE_URL=http://localhost:3500 for Docker) - see docs/ai-safeguards.md
 ```
-Playwright e2e specs live in `tests/e2e`; mocks for GitHub/email/S3 are in
-`tests/mocks`. Run `npm run build` (or let `pretest:e2e:run` do it) before
-`test:e2e:run` — it tests the production build, not the dev server.
+Current state: unit tests 27/27, e2e 20/20, `test:safeguards` 64/64. Keep them green.
+
+- **Unit tests** need the isolated test database `tests/prisma/base.db`. The
+  Vitest setup builds it with `prisma migrate reset`, which Prisma blocks for
+  AI agents without the user's explicit consent. Don't bypass that. A
+  non-destructive way to create the file is
+  `DATABASE_URL="file:$PWD/tests/prisma/base.db" npx prisma migrate deploy`.
+  Delete `tests/prisma/` afterwards; never leave an empty `base.db`.
+- **E2E** (`tests/e2e`, mocks in `tests/mocks`) runs against `npm run dev`
+  (`playwright.config.ts`, one worker on purpose: tests share the database and
+  the GitHub mock file). To protect the real dev data, run it on a copy:
+  `cp prisma/data.db tests/prisma/e2e.db` then
+  `PORT=3601 DATABASE_URL="file:$PWD/tests/prisma/e2e.db?connection_limit=1" DATABASE_PATH="$PWD/tests/prisma/e2e.db" npx playwright test`.
+  Use `openUserMenu(page, /logout/i)` from `tests/playwright-utils.ts` to open
+  the account menu; a plain click is flaky. `login({ role: 'admin' })` creates
+  a signed-in admin (only admins can create articles).
+- Running tests regenerates image-cache files under `tests/fixtures/`; don't
+  commit the test-run junk (random names, `downloaded-file`, `cute-koala`).
+- When you change UI text, roles or permissions, update the tests that name
+  them: the profile unit test and the e2e login/menu selectors broke exactly
+  this way.
 
 ## Conventions
 
@@ -134,3 +152,41 @@ Playwright e2e specs live in `tests/e2e`; mocks for GitHub/email/S3 are in
   permitted; check the directive was added before shipping.
 - `types/icon-name.d.ts` makes `IconName` a bare `string` — see Conventions
   above.
+- Tailwind: `cn()` (tailwind-merge) drops the custom `text-body-*` size
+  classes when a text colour class is in the same call. Use an arbitrary size
+  such as `text-[12px] leading-4` instead.
+- Don't touch `other/cache.db`: it's a git-ignored runtime cache recreated on
+  start. Port 3000 on the maintainer's Mac is often taken by another project;
+  this app's own preview runs on 3600 (`.claude/launch.json`).
+
+## Single sign-on (real providers)
+
+- Mock providers are used when `*_CLIENT_ID` starts with `MOCK_`. Real GitHub
+  needs `GITHUB_CLIENT_ID/_SECRET/_REDIRECT_URI` and, for usernames on the
+  Connections page, `GITHUB_TOKEN`. The GitHub strategy must request the
+  `user:email` scope (the mock hides a missing one). GitHub's callback URL must
+  match host and port exactly; the OAuth app has both `:3000` and `:3600`.
+- Accounts are linked to an existing user by email **only** if the provider
+  confirms the email (`emailVerified` on `ProviderUser`). Microsoft sends no
+  such claim, so it never auto-links. Don't loosen this: it prevents account
+  takeover. Tests: `app/routes/_auth+/auth.$provider.callback.test.ts`.
+- Status and steps left (Google, Microsoft, production): `TODO.md`.
+
+## Repository and secrets (the repo is public)
+
+- Public repo: `TomJRW/modern-web-apps-epic-news-2026-27-tomjrw-main` (remote
+  `tomjrw`; local `main` tracks it). `origin` is a private mirror on the
+  DpzLuna account with older history; `starter` is the course repo. Pushing to
+  `tomjrw` needs the TomJRW login: `gh auth switch --user TomJRW`, push with
+  `git -c credential.helper= -c 'credential.helper=!gh auth git-credential'`,
+  then switch back to DpzLuna.
+- Never commit `.env`, client secrets, tokens or real personal data. Commit
+  author emails are public: use the no-reply address for the DpzLuna account.
+- End commits with the Co-Authored-By trailer for the model used.
+
+## Where things are documented
+
+`docs/ai-safeguards.md` (the safeguard suite and why it exists),
+`docs/roles-and-sso-proof.md`, `docs/docker-setup.md`, `docs/design.md`,
+`docs/devlog.md`, `TODO.md` (open work: real SSO, enforcing the CSP, running
+the safeguards against a production build).
