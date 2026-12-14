@@ -30,7 +30,7 @@ This project is a **teaching tool** for the BSc Web Apps module. Instead of
 learning from fake snippets, students get a full codebase to read, run, break,
 and extend — covering the things real apps need:
 
-- Logging in (passwords, passkeys, and GitHub login — the last two safely mocked for development)
+- Logging in (passwords, passkeys, and GitHub, Google and Microsoft sign-in — mocked by default, GitHub also tested for real)
 - Storing and relating data (articles, comments, images, users, roles)
 - Who's allowed to do what (readers vs. admins)
 - Moderating user content before it goes live
@@ -56,7 +56,7 @@ current, real-world React Router patterns rather than one-off tutorial code.
 </tr>
 </table>
 
-**About page** — team cards and a short site manifesto.
+**About page** — "Built by fans, for fans", the team (built from the database) and three values cards.
 
 <img src="readme/screenshots/about-desktop.png" alt="About page on desktop" width="70%">
 
@@ -86,7 +86,7 @@ flowchart LR
     A((Visitor)) --> B{How do they log in?}
     B -- "username + password" --> C[Session created]
     B -- "passkey / WebAuthn" --> C
-    B -- "GitHub login - mocked" --> C
+    B -- "GitHub / Google / Microsoft" --> C
     C --> D[✅ Logged in, redirected home]
 ```
 
@@ -110,9 +110,9 @@ flowchart TD
 | Language | TypeScript | Catches mistakes before they ship |
 | Styling | Tailwind CSS v4 | Fast, consistent styling with design tokens |
 | Database | SQLite + [Prisma](https://www.prisma.io/) | Simple to run locally, type-safe queries |
-| Auth | Cookies, WebAuthn passkeys, GitHub OAuth (mocked) | Covers the real ways people log in |
+| Auth | Cookies, WebAuthn passkeys, GitHub/Google/Microsoft sign-in (mocked by default) | Covers the real ways people log in |
 | Images | [openimg](https://github.com/andrelandgraf/openimg) + mocked S3 | Resizes/optimises images without a real cloud bucket |
-| Testing | Vitest (unit) + Playwright (end-to-end) | Confidence the app actually works |
+| Testing | Vitest (unit), Playwright (end-to-end) and a safeguard suite (security, validation, SEO, performance) | Confidence the app actually works |
 | Dev environment | Vite, optional Docker setup | Run it locally or in a container — same result |
 
 ## Run it (Docker - recommended)
@@ -121,7 +121,7 @@ Needs only [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 and Git. No Node, no `.env` file, no API keys.
 
 ```sh
-git clone https://github.com/DpzLuna/modern-web-apps-epic-news-2026-27-tomjrw-main.git
+git clone https://github.com/TomJRW/modern-web-apps-epic-news-2026-27-tomjrw-main.git
 cd modern-web-apps-epic-news-2026-27-tomjrw-main
 docker compose up
 ```
@@ -167,6 +167,30 @@ Open **<http://localhost:3000>**. Same articles and logins as above
 On Windows, if Git reports `Filename too long`, run `npm run fix:long-paths`
 once and clone again.
 
+## Run the tests
+
+| What | Command |
+|---|---|
+| Unit tests (27) | `npm test -- --run` |
+| End-to-end tests (20) | `npm run test:e2e:run` (builds first; one worker on purpose) |
+| Security, validation, SEO and performance checks (64) against a running site | `npm run test:safeguards` (`SAFEGUARDS_BASE_URL=http://localhost:3500` for Docker) |
+| Lint and types | `npm run lint` and `npm run typecheck` |
+
+The safeguard suite is explained in [`docs/ai-safeguards.md`](docs/ai-safeguards.md).
+Known open items (one type error, one lint error, dependency advisories, a
+report-only content security policy) are listed in [`TODO.md`](TODO.md).
+
+## Real sign-in (GitHub, Google, Microsoft)
+
+By default the three buttons use fake providers. To use real ones, register an
+OAuth app with each provider, set its callback to
+`<site address>/auth/<provider>/callback`, and put the client ID, secret and
+redirect URI in a git-ignored `.env` (names in `.env.example`; GitHub also
+wants `GITHUB_TOKEN`). A client ID starting with `MOCK_` keeps the fake
+provider. GitHub has been tested for real; Google and Microsoft have not. A
+sign-in is only linked to an existing account by email when the provider says
+the email is verified. Step by step: [`TODO.md`](TODO.md).
+
 ## Docs
 
 - 📘 [Code Monster guide](https://gedsargent.github.io/code-monster/guides/epic-news/root-tsx/) — turn this starter into a fully featured news site, step by step.
@@ -174,6 +198,7 @@ once and clone again.
 - 🐳 [`docs/docker-setup.md`](docs/docker-setup.md) — run the site with Docker, with all articles and logins ready.
 - 🔐 [`docs/roles-and-sso-proof.md`](docs/roles-and-sso-proof.md) — proof of the admin / editor / user roles and single sign-on working.
 - 🛡️ [`docs/ai-safeguards.md`](docs/ai-safeguards.md) — the security, validation, SEO and performance test suite that checks AI-written code (`npm run test:safeguards`).
+- 🤖 [`AGENTS.md`](AGENTS.md) — notes for AI coding tools working in this repo (how to run tests, conventions, gotchas).
 - ✅ [`TODO.md`](TODO.md) — what is left before going live (real single sign-on, etc.).
 - 📓 [`docs/devlog.md`](docs/devlog.md) — a running log of what was built and why, with more diagrams.
 
